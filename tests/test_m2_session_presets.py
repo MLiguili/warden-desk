@@ -340,3 +340,73 @@ def test_session_state_fallback_when_audio_library_changes(tmp_path: Path) -> No
     finally:
         app_b.state.engine.dispose()
         close_log_handlers()
+
+
+def test_blind_edit_preset_create_and_update_does_not_mutate_session_state(tmp_path: Path) -> None:
+    """Garante que criar ou editar presets em silêncio preserva o /api/session-state ativo."""
+    audio_dir = _build_m2_audio_dir(tmp_path / "audio")
+    db_path = tmp_path / "blind_edit.db"
+    app = create_app(Settings(audio_dir=audio_dir, db_path=db_path))
+
+    try:
+        client = TestClient(app)
+
+        live_state = client.put(
+            "/api/session-state",
+            json={
+                "mood_zone_id": "silence",
+                "combat_mode": False,
+                "environment_id": "cargo_ship",
+                "variant_key": "normal",
+                "intensity": 0.6,
+                "active_element_ids": [],
+                "active_layers": [],
+                "stinger_asset_id": None,
+            },
+        )
+        assert live_state.status_code == 200
+        baseline = client.get("/api/session-state").json()
+        assert baseline["fallback_notes"] == []
+
+        created = client.post(
+            "/api/presets",
+            json={
+                "name": "01. EMBOSCADA PREPARADA",
+                "mood_zone_id": "horror",
+                "combat_mode": True,
+                "environment_id": "cargo_ship",
+                "variant_key": "normal",
+                "intensity": 0.95,
+                "active_element_ids": [],
+                "active_layers": [],
+                "volumes": {"master": 0.9, "music": 0.85, "ambience": 0.7, "sfx": 0.95},
+                "stinger_asset_id": None,
+                "scene_objective": "Sobreviver ao choque",
+                "scene_threat_clock": "3/4",
+            },
+        )
+        assert created.status_code == 201
+        preset_id = created.json()["id"]
+
+        after_create = client.get("/api/session-state").json()
+        assert after_create == baseline
+
+        updated = client.put(
+            f"/api/presets/{preset_id}",
+            json={
+                "name": "01. EMBOSCADA REVISADA",
+                "mood_zone_id": "panic",
+                "combat_mode": True,
+                "intensity": 1.0,
+                "scene_objective": "Fugir para cápsula",
+            },
+        )
+        assert updated.status_code == 200
+        assert updated.json()["name"] == "01. EMBOSCADA REVISADA"
+        assert updated.json()["mood_zone_id"] == "panic"
+
+        after_update = client.get("/api/session-state").json()
+        assert after_update == baseline
+    finally:
+        app.state.engine.dispose()
+        close_log_handlers()
