@@ -13,7 +13,7 @@
 | **M1-02** | Backend M1 (SQLite/SQLModel, Config, Catálogo, Streaming seguro) | Backend | M1-01 | G | [x] |
 | **M1-03** | Front-end Base (`tokens.css`, `base/layout/components.css`, `index.html`) | Front-end | — | M | [x] |
 | **M1-04** | Motor Web Audio (`audio-engine/*` com proteções ADR-003) | Áudio / JS | M1-02 | G | [x] |
-| **M1-05** | UI M1 (`wheel.js`, `ambience.js`, `topbar.js`, `main.js`) | Front-end | M1-03, M1-04 | G | [ ] |
+| **M1-05** | UI M1 (`wheel.js`, `ambience.js`, `topbar.js`, `main.js`) | Front-end | M1-03, M1-04 | G | [x] |
 
 ### Detalhamento & Critérios de Aceite — M1
 
@@ -33,7 +33,7 @@
   - **Escopo:** Grafo ADR-003 completo (`AudioContext({ sampleRate: 48000 })`, `scheduleSafeCurve()` com `cancelAndHoldAtTime`, reuso único de `createMediaElementSource()` em Decks A/B, cache LRU 256 MB sem eviction com `activeVoices > 0`, `.disconnect()` em `onended`, `DynamicsCompressorNode`, Pausa 0,5 s, Panic Mute ≤ 100 ms / retomada 1 s, eventos `engine:*`).
   - **Aceite:** Módulo ESM limpo carregando sem erros de sintaxe e expondo toda a API de controle para UI.
 
-- [ ] **M1-05 — UI M1 (`web/js/ui/` + `main.js`)**
+- [x] **M1-05 — UI M1 (`web/js/ui/` + `main.js`)**
   - **Escopo:** Conectar `ApiClient`, `StateStore`, `AudioEngine`, `ui/wheel.js` (spec E4: 9 zonas, debounce 600 ms, trava Combate, zona vazia, tema dinâmico), `ui/ambience.js` (catálogo drawer, variantes, intensidade, 5 elementos, 4 camadas), `ui/topbar.js` (Iniciar Sessão, Mixer, Pausa, Panic Mute) e `ui/toast.js`.
   - **Aceite:** Abrir app, clicar em "Iniciar Sessão", trocar zona/combate/ambiente/variante/elementos/camadas e Panic Mute com áudio real e 0 erros no console.
 
