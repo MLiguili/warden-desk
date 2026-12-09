@@ -6,6 +6,7 @@ import yaml
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.logging_config import close_log_handlers
 from app.main import create_app
 
 
@@ -183,3 +184,159 @@ def test_favorites_persist_and_reflect_in_library(tmp_path: Path) -> None:
         assert invalid.status_code == 422
     finally:
         app.state.engine.dispose()
+
+
+def test_session_state_fallback_when_audio_library_changes(tmp_path: Path) -> None:
+    """Garante fallback seguro no `GET /api/session-state` ao trocar `WARDEN_AUDIO_DIR` (#2)."""
+    db_path = tmp_path / "warden.db"
+
+    kit_a = tmp_path / "kit_a"
+    (kit_a / "music").mkdir(parents=True)
+    (kit_a / "ambience").mkdir(parents=True)
+    (kit_a / "elements").mkdir(parents=True)
+    (kit_a / "layers").mkdir(parents=True)
+    (kit_a / "sfx").mkdir(parents=True)
+    (kit_a / "music" / "m_a.ogg").write_bytes(b"OggS" + b"M" * 128)
+    (kit_a / "ambience" / "a_a.ogg").write_bytes(b"OggS" + b"A" * 128)
+    (kit_a / "elements" / "e_a.ogg").write_bytes(b"OggS" + b"E" * 128)
+    (kit_a / "layers" / "l_a.ogg").write_bytes(b"OggS" + b"L" * 128)
+    (kit_a / "sfx" / "st_a.ogg").write_bytes(b"OggS" + b"S" * 128)
+    (kit_a / "library.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "environments": [
+                    {
+                        "id": "env_a",
+                        "name": "Ambiente A",
+                        "category": "ship",
+                        "variants": {"normal": "amb_a", "emergency": "amb_a"},
+                        "elements": [{"id": "elem_a", "name": "Vapor", "asset_id": "elem_asset_a"}],
+                    }
+                ],
+                "assets": [
+                    {
+                        "id": "music_a",
+                        "title": "Music A",
+                        "file": "music/m_a.ogg",
+                        "type": "music",
+                        "zone_id": "horror",
+                        "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+                    },
+                    {
+                        "id": "amb_a",
+                        "title": "Amb A",
+                        "file": "ambience/a_a.ogg",
+                        "type": "ambience",
+                        "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+                    },
+                    {
+                        "id": "elem_asset_a",
+                        "title": "Elem A",
+                        "file": "elements/e_a.ogg",
+                        "type": "element",
+                        "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+                    },
+                    {
+                        "id": "layer_a",
+                        "title": "Layer A",
+                        "file": "layers/l_a.ogg",
+                        "type": "layer",
+                        "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+                    },
+                    {
+                        "id": "stinger_a",
+                        "title": "Stinger A",
+                        "file": "sfx/st_a.ogg",
+                        "type": "stinger",
+                        "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+                    },
+                ],
+            },
+            allow_unicode=True,
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+
+    kit_b = tmp_path / "kit_b"
+    (kit_b / "ambience").mkdir(parents=True)
+    (kit_b / "sfx").mkdir(parents=True)
+    (kit_b / "ambience" / "a_b.ogg").write_bytes(b"OggS" + b"B" * 128)
+    (kit_b / "sfx" / "st_b.ogg").write_bytes(b"OggS" + b"T" * 128)
+    (kit_b / "library.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "environments": [
+                    {
+                        "id": "env_b",
+                        "name": "Ambiente B",
+                        "category": "station",
+                        "variants": {"normal": "amb_b"},
+                        "elements": [],
+                    }
+                ],
+                "assets": [
+                    {
+                        "id": "amb_b",
+                        "title": "Amb B",
+                        "file": "ambience/a_b.ogg",
+                        "type": "ambience",
+                        "credit": {"author": "B", "source_url": "U", "license": "CC0"},
+                    },
+                    {
+                        "id": "stinger_b",
+                        "title": "Stinger B",
+                        "file": "sfx/st_b.ogg",
+                        "type": "stinger",
+                        "credit": {"author": "B", "source_url": "U", "license": "CC0"},
+                    },
+                ],
+            },
+            allow_unicode=True,
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+
+    app_a = create_app(Settings(audio_dir=kit_a, db_path=db_path))
+    try:
+        client_a = TestClient(app_a)
+        put_res = client_a.put(
+            "/api/session-state",
+            json={
+                "mood_zone_id": "horror",
+                "combat_mode": True,
+                "environment_id": "env_a",
+                "variant_key": "emergency",
+                "intensity": 0.8,
+                "active_element_ids": ["elem_a"],
+                "active_layers": [
+                    {"slot": 1, "asset_id": "layer_a", "volume": 0.6, "enabled": True}
+                ],
+                "stinger_asset_id": "stinger_a",
+            },
+        )
+        assert put_res.status_code == 200
+    finally:
+        app_a.state.engine.dispose()
+        close_log_handlers()
+
+    app_b = create_app(Settings(audio_dir=kit_b, db_path=db_path))
+    try:
+        client_b = TestClient(app_b)
+        state_res = client_b.get("/api/session-state")
+        assert state_res.status_code == 200
+        body = state_res.json()
+        assert body["mood_zone_id"] == "silence"
+        assert body["combat_mode"] is False
+        assert body["environment_id"] == "env_b"
+        assert body["variant_key"] == "normal"
+        assert body["active_element_ids"] == []
+        assert body["active_layers"] == []
+        assert body["stinger_asset_id"] == "stinger_b"
+        assert len(body["fallback_notes"]) >= 4
+    finally:
+        app_b.state.engine.dispose()
+        close_log_handlers()

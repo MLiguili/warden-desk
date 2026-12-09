@@ -31,12 +31,126 @@ function hasRecoverableSession(sessionState) {
 }
 
 /**
+ * Valida defensivamente IDs do estado restaurado contra o catálogo atual (Issue #2).
+ * Evita erros 404 em cascata quando o usuário alterna `WARDEN_AUDIO_DIR`.
+ * @param {object} sessionState
+ * @param {object} library
+ * @returns {{ sanitized: object, notes: string[] }}
+ */
+function sanitizeSessionAgainstLibrary(sessionState, library) {
+  const notes = [...(sessionState?.fallback_notes || [])];
+  const next = { ...sessionState };
+
+  const zonesById = new Map((library?.zones || []).map((z) => [z.id, z]));
+  const envs = library?.environments || [];
+  const envsById = new Map(envs.map((env) => [env.id, env]));
+  const layerIds = new Set(
+    (library?.layers || []).filter((l) => l.available).map((l) => l.id)
+  );
+  const stingerIds = (library?.stingers || [])
+    .filter((s) => s.available)
+    .map((s) => s.id);
+
+  if (next.mood_zone_id && next.mood_zone_id !== "silence") {
+    const zMeta = zonesById.get(next.mood_zone_id);
+    if (!zMeta || zMeta.track_count === 0) {
+      next.mood_zone_id = "silence";
+      notes.push("Zona de mood anterior indisponível.");
+    }
+  }
+
+  if (next.combat_mode) {
+    const combatMeta = zonesById.get("combat");
+    if (!combatMeta || combatMeta.track_count === 0) {
+      next.combat_mode = false;
+      notes.push("Modo Combate sem faixas disponíveis.");
+    }
+  }
+
+  let envObj = next.environment_id ? envsById.get(next.environment_id) : null;
+  if (next.environment_id && !envObj) {
+    envObj = envs[0] || null;
+    next.environment_id = envObj ? envObj.id : null;
+    next.active_element_ids = [];
+    notes.push("Ambiente anterior substituído.");
+  }
+
+  if (envObj) {
+    if (!envObj.variants?.[next.variant_key]) {
+      const varKeys = Object.keys(envObj.variants || {});
+      next.variant_key = envObj.variants?.normal ? "normal" : varKeys[0] || "normal";
+    }
+    const validElems = new Set(
+      (envObj.elements || []).filter((el) => el.available).map((el) => el.id)
+    );
+    next.active_element_ids = (next.active_element_ids || []).filter((id) =>
+      validElems.has(id)
+    );
+  } else {
+    next.variant_key = "normal";
+    next.active_element_ids = [];
+  }
+
+  const prevLayersLen = (next.active_layers || []).length;
+  next.active_layers = (next.active_layers || []).filter((slot) =>
+    layerIds.has(slot?.asset_id)
+  );
+  if (next.active_layers.length !== prevLayersLen) {
+    notes.push("Camadas órfãs removidas.");
+  }
+
+  if (next.stinger_asset_id && !stingerIds.includes(next.stinger_asset_id)) {
+    next.stinger_asset_id = stingerIds[0] || null;
+    notes.push("Stinger anterior substituído.");
+  }
+
+  return { sanitized: next, notes };
+}
+
+/**
  * Inicializa o cockpit carregando configuração, catálogo, estado da sessão e presets.
  */
 async function bootstrap() {
   const api = new ApiClient("/api");
   const store = new StateStore();
   const engine = new AudioEngine();
+
+  // Telemetria de erros JS/Web Audio para `data/warden_desk.log` (Issue #3)
+  let isReportingClientError = false;
+  const reportClientError = (payload) => {
+    if (isReportingClientError) return;
+    isReportingClientError = true;
+    api.sendClientLog(payload).finally(() => {
+      isReportingClientError = false;
+    });
+  };
+
+  window.addEventListener("error", (event) => {
+    reportClientError({
+      level: "error",
+      source: "window.onerror",
+      message: event.message || "Erro não tratado de JavaScript",
+      stack: event.error?.stack || `${event.filename || ""}:${event.lineno || 0}:${event.colno || 0}`,
+    });
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason;
+    reportClientError({
+      level: "error",
+      source: "unhandledrejection",
+      message: reason?.message || String(reason || "Promise rejeitada sem tratamento"),
+      stack: reason?.stack || null,
+    });
+  });
+
+  engine.addEventListener("engine:assetError", (event) => {
+    reportClientError({
+      level: "warn",
+      source: "engine:assetError",
+      message: `${event.detail?.assetId || "asset"}: ${event.detail?.reason || "Falha de áudio"}`,
+    });
+  });
 
   let syncDebounceTimer = null;
 
@@ -149,12 +263,17 @@ async function bootstrap() {
     engine.setConfig(config);
     engine.setLibrary(library);
 
-    let initialEnvId = sessionState.environment_id;
+    const { sanitized: safeSession, notes: fallbackNotes } = sanitizeSessionAgainstLibrary(
+      sessionState,
+      library
+    );
+
+    let initialEnvId = safeSession.environment_id;
     if (!initialEnvId && (library.environments || []).length > 0) {
       initialEnvId = library.environments[0].id;
     }
 
-    const recoveryMode = hasRecoverableSession(sessionState);
+    const recoveryMode = hasRecoverableSession(safeSession);
 
     store.update({
       config,
@@ -166,10 +285,18 @@ async function bootstrap() {
       notes,
       recoveryMode,
       session: {
-        ...sessionState,
+        ...safeSession,
         environment_id: initialEnvId,
       },
     });
+
+    if (fallbackNotes.length > 0) {
+      showToast(
+        "Biblioteca alterada — estado restaurado com fallback seguro.",
+        "info",
+        5000
+      );
+    }
 
     if (sessionState.active_preset_id) {
       const activePreset = presets.find((p) => p.id === sessionState.active_preset_id);

@@ -81,6 +81,7 @@ svg.ico {
 }
 
 input[type="range"] {
+  --slider-pct: 75%;
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
@@ -90,7 +91,13 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--radius-pill);
-  background: var(--border-bright);
+  background: linear-gradient(
+    to right,
+    var(--accent-mood) 0%,
+    var(--accent-mood) var(--slider-pct),
+    var(--border-bright) var(--slider-pct),
+    var(--border-bright) 100%
+  );
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -102,4 +109,10 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--accent-white);
   border: 2px solid var(--bg-void);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.14);
 }

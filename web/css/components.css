@@ -607,7 +607,17 @@ body[data-combat="true"] .btn--combat {
 }
 
 .layer-vol-slider {
-  width: 56px;
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.layer-vol-val {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  min-width: 28px;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .layer-remove {

@@ -1,6 +1,7 @@
 /**
  * Módulo UI de Ambiente, Variantes, Intensidade, 5 Elementos e 4 Camadas Livres (Épico B).
  */
+import { attachWheelFineTune, updateSliderTrack } from "./slider-utils.js";
 import { showToast } from "./toast.js";
 
 const CATEGORY_LABELS = {
@@ -41,6 +42,7 @@ export class AmbienceUI {
     this.ambSearchInput = document.getElementById("ambSearch");
     this.layerDrawer = document.getElementById("layerSelectorDrawer");
     this.layerCatalogList = document.getElementById("layerCatalogList");
+    this._lastLayersStructureKey = "";
 
     this._bindEvents();
   }
@@ -57,9 +59,13 @@ export class AmbienceUI {
       });
     });
 
+    attachWheelFineTune(this.intensitySlider);
+    updateSliderTrack(this.intensitySlider);
     this.intensitySlider.addEventListener("input", (e) => {
-      const val = Number(e.target.value) / 100;
-      this.intensityVal.textContent = `${e.target.value}%`;
+      const pct = Number(e.target.value);
+      const val = pct / 100;
+      this.intensityVal.textContent = `${Math.round(pct)}%`;
+      updateSliderTrack(this.intensitySlider);
       this.engine.setIntensity(val);
       this.store.updateSession({ intensity: val });
       if (this.onContinuousChange) this.onContinuousChange();
@@ -107,11 +113,12 @@ export class AmbienceUI {
       ? CATEGORY_LABELS[currentEnv.category] || currentEnv.category.toUpperCase()
       : "—";
 
-    const pct = Math.round((session.intensity ?? 0.75) * 100);
+    const pct = Math.round((session.intensity ?? 0.75) * 200) / 2;
     if (document.activeElement !== this.intensitySlider) {
       this.intensitySlider.value = String(pct);
     }
-    this.intensityVal.textContent = `${pct}%`;
+    updateSliderTrack(this.intensitySlider);
+    this.intensityVal.textContent = `${Math.round(pct)}%`;
 
     document.querySelectorAll("#variantControl .seg-btn").forEach((btn) => {
       const key = btn.dataset.variant;
@@ -164,11 +171,45 @@ export class AmbienceUI {
     });
   }
 
-  /** Renderiza os 4 slots fixos de camadas livres. @private */
+  /** Renderiza os 4 slots fixos de camadas livres preservando sliders durante o arrasto (Issue #5). @private */
   _renderLayers(activeLayers, layerAssets) {
-    this.layersGrid.innerHTML = "";
     const bySlot = new Map(activeLayers.map((item) => [item.slot, item]));
     const assetsById = new Map(layerAssets.map((a) => [a.id, a]));
+
+    const structureKey = [
+      layerAssets.length,
+      ...[1, 2, 3, 4].map((slotNum) => {
+        const cfg = bySlot.get(slotNum);
+        return cfg ? `${slotNum}:${cfg.asset_id}:${Boolean(cfg.enabled)}` : `${slotNum}:empty`;
+      }),
+    ].join("|");
+
+    const activeEl = document.activeElement;
+    const draggingLayerSlider = Boolean(
+      activeEl && this.layersGrid.contains(activeEl) && activeEl.matches('input[type="range"]')
+    );
+
+    if (draggingLayerSlider || structureKey === this._lastLayersStructureKey) {
+      for (let slotNum = 1; slotNum <= 4; slotNum += 1) {
+        const cfg = bySlot.get(slotNum);
+        if (!cfg) continue;
+        const slotEl = this.layersGrid.querySelector(`[data-layer-slot="${slotNum}"]`);
+        const slider = slotEl?.querySelector('input[type="range"]');
+        const label = slotEl?.querySelector("[data-layer-vol-label]");
+        if (!slider) continue;
+        const volPct = Math.round((cfg.volume ?? 0.7) * 200) / 2;
+        if (document.activeElement !== slider) {
+          slider.value = String(volPct);
+        }
+        updateSliderTrack(slider);
+        if (label) label.textContent = `${Math.round(Number(slider.value))}%`;
+      }
+      if (!draggingLayerSlider) return;
+      if (structureKey === this._lastLayersStructureKey) return;
+    }
+
+    this._lastLayersStructureKey = structureKey;
+    this.layersGrid.innerHTML = "";
 
     for (let slotNum = 1; slotNum <= 4; slotNum += 1) {
       const slotCfg = bySlot.get(slotNum);
@@ -185,7 +226,7 @@ export class AmbienceUI {
 
       const asset = assetsById.get(slotCfg.asset_id);
       const title = asset?.title || slotCfg.asset_id;
-      const volPct = Math.round((slotCfg.volume ?? 0.7) * 100);
+      const volPct = Math.round((slotCfg.volume ?? 0.7) * 200) / 2;
 
       const row = document.createElement("div");
       row.className = "layer-slot";
@@ -193,9 +234,15 @@ export class AmbienceUI {
       row.innerHTML = `
         <button class="layer-toggle ${slotCfg.enabled ? "is-on" : ""}" data-action="toggle-layer">${slotCfg.enabled ? "ON" : "OFF"}</button>
         <span class="layer-name" title="${title}">${title}</span>
-        <input class="layer-vol-slider" type="range" data-action="layer-volume" min="0" max="100" value="${volPct}" aria-label="Volume ${title}" />
+        <input class="layer-vol-slider" type="range" data-action="layer-volume" min="0" max="100" step="0.5" value="${volPct}" aria-label="Volume ${title}" />
+        <span class="layer-vol-val tabular" data-layer-vol-label>${Math.round(volPct)}%</span>
         <button class="layer-remove" data-action="remove-layer" title="Remover camada">×</button>
       `;
+
+      const sliderEl = row.querySelector("input");
+      const volLabel = row.querySelector("[data-layer-vol-label]");
+      updateSliderTrack(sliderEl);
+      attachWheelFineTune(sliderEl);
 
       row.querySelector(".layer-toggle").addEventListener("click", async () => {
         const updated = (this.store.state.session.active_layers || []).map((item) =>
@@ -206,8 +253,11 @@ export class AmbienceUI {
         if (this.onDiscreteChange) this.onDiscreteChange();
       });
 
-      row.querySelector("input").addEventListener("input", async (e) => {
-        const nextVol = Number(e.target.value) / 100;
+      sliderEl.addEventListener("input", async (e) => {
+        const pctVal = Number(e.target.value);
+        const nextVol = pctVal / 100;
+        if (volLabel) volLabel.textContent = `${Math.round(pctVal)}%`;
+        updateSliderTrack(sliderEl);
         const updated = (this.store.state.session.active_layers || []).map((item) =>
           item.slot === slotNum ? { ...item, volume: nextVol } : item
         );
