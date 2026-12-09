@@ -1,6 +1,7 @@
 /**
  * Módulo UI da Topbar Global, Banner de Estado, Mixer, Pausa e Panic Mute (D1–D4, E6).
  */
+import { attachWheelFineTune, updateSliderTrack } from "./slider-utils.js";
 import { showToast } from "./toast.js";
 
 /**
@@ -87,9 +88,12 @@ export class TopbarUI {
     });
 
     const bindVol = (slider, label, key) => {
+      attachWheelFineTune(slider);
+      updateSliderTrack(slider);
       slider.addEventListener("input", (e) => {
         const pct = Number(e.target.value);
-        label.textContent = `${pct}%`;
+        label.textContent = `${Math.round(pct)}%`;
+        updateSliderTrack(slider);
         const nextVols = { ...this.store.state.session.volumes, [key]: pct / 100 };
         this.engine.setVolumes(nextVols);
         this.store.updateSession({ volumes: nextVols });
@@ -148,9 +152,12 @@ export class TopbarUI {
 
     const vols = session.volumes || {};
     const syncSlider = (slider, label, val) => {
-      const pct = Math.round((val ?? 0.75) * 100);
-      if (document.activeElement !== slider) slider.value = String(pct);
-      label.textContent = `${pct}%`;
+      const pct = Math.round((val ?? 0.75) * 200) / 2;
+      if (document.activeElement !== slider) {
+        slider.value = String(pct);
+      }
+      updateSliderTrack(slider);
+      label.textContent = `${Math.round(pct)}%`;
     };
     syncSlider(this.masterSlider, this.masterVal, vols.master ?? 0.85);
     syncSlider(this.volMusic, this.valMusic, vols.music ?? 0.75);

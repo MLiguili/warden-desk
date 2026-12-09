@@ -76,6 +76,19 @@ export function dbToLinear(db = 0) {
 }
 
 /**
+ * Converte valor normalizado de slider (`0..1`) para ganho perceptual (`v^2.2`).
+ * Evita que a faixa 50%–100% soe quase igual e suaviza a queda próxima de 0%.
+ * @param {number} linearValue - Valor do slider entre `0.0` e `1.0`.
+ * @param {number} exponent - Expoente da curva perceptual (padrão `2.2`).
+ * @returns {number} Ganho perceptual entre `0.0` e `1.0`.
+ */
+export function perceptualGain(linearValue, exponent = 2.2) {
+  const clamped = Math.max(0, Math.min(1, Number(linearValue) || 0));
+  if (clamped <= 0) return 0;
+  return Math.pow(clamped, exponent);
+}
+
+/**
  * Agenda curva de crossfade de forma segura evitando `NotSupportedError` quando uma
  * automação anterior ainda está ativa no mesmo `GainNode`.
  * @param {AudioParam} gainParam - Parâmetro `gain` do `GainNode`.

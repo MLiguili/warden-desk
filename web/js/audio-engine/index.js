@@ -8,7 +8,7 @@
  */
 import { AmbienceMixerController } from "./ambience-mixer.js";
 import { BufferCache } from "./buffer-cache.js";
-import { cancelAutomationSafely, scheduleSafeTarget } from "./dsp-utils.js";
+import { cancelAutomationSafely, perceptualGain, scheduleSafeTarget } from "./dsp-utils.js";
 import { MusicDeckController } from "./music-deck.js";
 import { SfxPoolController } from "./sfx-pool.js";
 
@@ -68,11 +68,11 @@ export class AudioEngine extends EventTarget {
     this.pauseGain = this.ctx.createGain();
     this.panicGain = this.ctx.createGain();
 
-    this.musicBus.gain.value = this.volumes.music;
+    this.musicBus.gain.value = perceptualGain(this.volumes.music);
     this.musicDuckGain.gain.value = 1.0;
-    this.ambienceBus.gain.value = this.volumes.ambience;
-    this.sfxBus.gain.value = this.volumes.sfx;
-    this.masterGain.gain.value = this.volumes.master;
+    this.ambienceBus.gain.value = perceptualGain(this.volumes.ambience);
+    this.sfxBus.gain.value = perceptualGain(this.volumes.sfx);
+    this.masterGain.gain.value = perceptualGain(this.volumes.master);
     this.pauseGain.gain.value = this.isPaused ? 0.0 : 1.0;
     this.panicGain.gain.value = this.isPanicMuted ? 0.0 : 1.0;
 
@@ -235,10 +235,10 @@ export class AudioEngine extends EventTarget {
     this.volumes = { ...this.volumes, ...volumes };
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    scheduleSafeTarget(this.masterGain.gain, this.volumes.master, now, 0.03);
-    scheduleSafeTarget(this.musicBus.gain, this.volumes.music, now, 0.03);
-    scheduleSafeTarget(this.ambienceBus.gain, this.volumes.ambience, now, 0.03);
-    scheduleSafeTarget(this.sfxBus.gain, this.volumes.sfx, now, 0.03);
+    scheduleSafeTarget(this.masterGain.gain, perceptualGain(this.volumes.master), now, 0.03);
+    scheduleSafeTarget(this.musicBus.gain, perceptualGain(this.volumes.music), now, 0.03);
+    scheduleSafeTarget(this.ambienceBus.gain, perceptualGain(this.volumes.ambience), now, 0.03);
+    scheduleSafeTarget(this.sfxBus.gain, perceptualGain(this.volumes.sfx), now, 0.03);
   }
 
   /**

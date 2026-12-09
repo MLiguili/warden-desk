@@ -33,7 +33,7 @@
       </button>
       <div class="master-control">
         <span>MST</span>
-        <input class="master-slider-input" type="range" id="masterSlider" data-action="master-volume" min="0" max="100" value="85" aria-label="Volume Master" />
+        <input class="master-slider-input" type="range" id="masterSlider" data-action="master-volume" min="0" max="100" step="0.5" value="85" aria-label="Volume Master" />
         <span class="tabular" id="masterVal" data-slot="master-volume-label">85%</span>
       </div>
       <button class="btn" id="btnPause" data-action="toggle-pause">
@@ -131,7 +131,7 @@
             </div>
             <div class="intensity-pill">
               <span>INTENS.</span>
-              <input type="range" id="intensitySlider" data-action="ambience-intensity" min="0" max="100" value="75" aria-label="Intensidade do Ambiente" />
+              <input type="range" id="intensitySlider" data-action="ambience-intensity" min="0" max="100" step="0.5" value="75" aria-label="Intensidade do Ambiente" />
               <span class="tabular" id="intensityVal" data-slot="ambience-intensity-label">75%</span>
             </div>
           </div>
@@ -261,17 +261,17 @@
     </div>
     <div class="mixer-row">
       <span>MÚSICA</span>
-      <input type="range" id="volMusic" data-action="channel-volume" data-channel="music" min="0" max="100" value="75" />
+      <input type="range" id="volMusic" data-action="channel-volume" data-channel="music" min="0" max="100" step="0.5" value="75" />
       <span class="tabular" id="valMusic">75%</span>
     </div>
     <div class="mixer-row">
       <span>AMBIENTE</span>
-      <input type="range" id="volAmb" data-action="channel-volume" data-channel="ambience" min="0" max="100" value="75" />
+      <input type="range" id="volAmb" data-action="channel-volume" data-channel="ambience" min="0" max="100" step="0.5" value="75" />
       <span class="tabular" id="valAmb">75%</span>
     </div>
     <div class="mixer-row">
       <span>SFX</span>
-      <input type="range" id="volSfx" data-action="channel-volume" data-channel="sfx" min="0" max="100" value="85" />
+      <input type="range" id="volSfx" data-action="channel-volume" data-channel="sfx" min="0" max="100" step="0.5" value="85" />
       <span class="tabular" id="valSfx">85%</span>
     </div>
   </div>

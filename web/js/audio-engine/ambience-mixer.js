@@ -8,6 +8,7 @@
  */
 import {
   dbToLinear,
+  perceptualGain,
   scheduleSafeCurve,
   scheduleSafeTarget,
   scheduleSafeValue,
@@ -31,7 +32,7 @@ export class AmbienceMixerController {
     this.getConfig = getConfig;
 
     this.intensityGain = ctx.createGain();
-    this.intensityGain.gain.value = 0.75;
+    this.intensityGain.gain.value = perceptualGain(0.75);
     this.intensityGain.connect(ambienceBus);
 
     this.assetsById = new Map();
@@ -177,7 +178,7 @@ export class AmbienceMixerController {
   setIntensity(intensity01) {
     const clamped = Math.max(0, Math.min(1, Number(intensity01) || 0));
     const now = this.ctx.currentTime;
-    scheduleSafeTarget(this.intensityGain.gain, clamped, now, 0.04);
+    scheduleSafeTarget(this.intensityGain.gain, perceptualGain(clamped), now, 0.04);
   }
 
   /**
@@ -232,7 +233,7 @@ export class AmbienceMixerController {
         this.activeLayers.delete(slotNum);
       } else if (next.volume !== running.volume) {
         const asset = this.assetsById.get(running.assetId);
-        const level = Math.max(0, Math.min(1, next.volume)) * dbToLinear(asset?.gain_db || 0);
+        const level = perceptualGain(next.volume) * dbToLinear(asset?.gain_db || 0);
         scheduleSafeTarget(running.gain.gain, level, this.ctx.currentTime, 0.04);
         running.volume = next.volume;
       }
@@ -240,7 +241,12 @@ export class AmbienceMixerController {
 
     for (const [slotNum, cfg] of desiredBySlot.entries()) {
       if (this.activeLayers.has(slotNum)) continue;
-      const nodeRef = await this._startLoopNode(cfg.asset_id, this.ambienceBus, 0.5, cfg.volume);
+      const nodeRef = await this._startLoopNode(
+        cfg.asset_id,
+        this.ambienceBus,
+        0.5,
+        perceptualGain(cfg.volume)
+      );
       if (nodeRef) {
         this.activeLayers.set(slotNum, { ...nodeRef, volume: cfg.volume });
       }
