@@ -1,0 +1,185 @@
+"""Testes da Milestone 2 Backend: presets, session-state e favoritos."""
+
+from pathlib import Path
+
+import yaml
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+
+
+def _build_m2_audio_dir(base_dir: Path) -> Path:
+    """Cria pasta de áudio mínima para testar favoritos em ambientes e SFX."""
+    (base_dir / "ambience").mkdir(parents=True)
+    (base_dir / "sfx").mkdir(parents=True)
+    (base_dir / "ambience" / "hull.ogg").write_bytes(b"OggS" + b"A" * 256)
+    (base_dir / "sfx" / "ping.ogg").write_bytes(b"OggS" + b"S" * 256)
+
+    manifest = {
+        "schema_version": 1,
+        "environments": [
+            {
+                "id": "cargo_ship",
+                "name": "Cargueiro Industrial",
+                "category": "ship",
+                "variants": {"normal": "amb_hull"},
+                "elements": [],
+            }
+        ],
+        "assets": [
+            {
+                "id": "amb_hull",
+                "title": "Hull",
+                "file": "ambience/hull.ogg",
+                "type": "ambience",
+                "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+            },
+            {
+                "id": "sfx_ping",
+                "title": "Ping",
+                "file": "sfx/ping.ogg",
+                "type": "sfx",
+                "category": "ship_mech",
+                "credit": {"author": "A", "source_url": "U", "license": "CC0"},
+            },
+        ],
+    }
+    (base_dir / "library.yaml").write_text(
+        yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    return base_dir
+
+
+def test_presets_crud_duplicate_reorder_and_404(tmp_path: Path) -> None:
+    """Valida criação, atualização, duplicação, reordenação e remoção de presets."""
+    audio_dir = _build_m2_audio_dir(tmp_path / "audio")
+    app = create_app(Settings(audio_dir=audio_dir, db_path=tmp_path / "warden.db"))
+    try:
+        client = TestClient(app)
+
+        p1 = client.post(
+            "/api/presets",
+            json={
+                "name": "01. Doca de Carga",
+                "mood_zone_id": "mystery",
+                "environment_id": "cargo_ship",
+                "scene_objective": "Restaurar energia",
+                "scene_threat_clock": "3 turnos",
+            },
+        )
+        assert p1.status_code == 201
+        id1 = p1.json()["id"]
+
+        p2 = client.post(
+            "/api/presets", json={"name": "02. Corredor Escuro", "mood_zone_id": "panic"}
+        )
+        assert p2.status_code == 201
+        id2 = p2.json()["id"]
+
+        dup = client.post(f"/api/presets/{id1}/duplicate")
+        assert dup.status_code == 201
+        id3 = dup.json()["id"]
+        assert "Cópia" in dup.json()["name"]
+
+        upd = client.put(
+            f"/api/presets/{id1}",
+            json={"name": "01. Doca Revisada", "combat_mode": True},
+        )
+        assert upd.status_code == 200
+        assert upd.json()["name"] == "01. Doca Revisada"
+        assert upd.json()["combat_mode"] is True
+
+        reorder = client.patch("/api/presets/reorder", json={"ordered_ids": [id3, id2, id1]})
+        assert reorder.status_code == 200
+        assert [item["id"] for item in reorder.json()] == [id3, id2, id1]
+
+        listed = client.get("/api/presets")
+        assert listed.status_code == 200
+        assert [item["id"] for item in listed.json()] == [id3, id2, id1]
+
+        deleted = client.delete(f"/api/presets/{id2}")
+        assert deleted.status_code == 204
+        assert client.delete(f"/api/presets/{id2}").status_code == 404
+        assert client.put("/api/presets/inexistente", json={"name": "X"}).status_code == 404
+    finally:
+        app.state.engine.dispose()
+
+
+def test_session_state_put_patch_increments_version(tmp_path: Path) -> None:
+    """Valida GET/PUT/PATCH em `/api/session-state` com incremento de `version`."""
+    audio_dir = _build_m2_audio_dir(tmp_path / "audio")
+    app = create_app(Settings(audio_dir=audio_dir, db_path=tmp_path / "warden.db"))
+    try:
+        client = TestClient(app)
+
+        initial = client.get("/api/session-state")
+        assert initial.status_code == 200
+        assert initial.json()["version"] == 1
+        assert initial.json()["mood_zone_id"] == "silence"
+
+        put_res = client.put(
+            "/api/session-state",
+            json={
+                "mood_zone_id": "horror",
+                "combat_mode": False,
+                "environment_id": "cargo_ship",
+                "variant_key": "emergency",
+                "intensity": 0.9,
+                "active_element_ids": [],
+                "active_layers": [],
+                "volumes": {"master": 0.8, "music": 0.7, "ambience": 0.6, "sfx": 0.9},
+            },
+        )
+        assert put_res.status_code == 200
+        assert put_res.json()["version"] == 2
+        assert put_res.json()["mood_zone_id"] == "horror"
+
+        patch_res = client.patch("/api/session-state", json={"is_panic_muted": True})
+        assert patch_res.status_code == 200
+        assert patch_res.json()["version"] == 3
+        assert patch_res.json()["is_panic_muted"] is True
+        assert patch_res.json()["mood_zone_id"] == "horror"
+    finally:
+        app.state.engine.dispose()
+
+
+def test_favorites_persist_and_reflect_in_library(tmp_path: Path) -> None:
+    """Valida marcação/desmarcação de favoritos em ambientes e SFX."""
+    audio_dir = _build_m2_audio_dir(tmp_path / "audio")
+    app = create_app(Settings(audio_dir=audio_dir, db_path=tmp_path / "warden.db"))
+    try:
+        client = TestClient(app)
+
+        assert (
+            client.put(
+                "/api/library/favorites/environment/cargo_ship", json={"is_favorite": True}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.put(
+                "/api/library/favorites/sfx/sfx_ping", json={"is_favorite": True}
+            ).status_code
+            == 200
+        )
+
+        envs = client.get("/api/library/environments?favorite=true").json()
+        assert len(envs) == 1 and envs[0]["id"] == "cargo_ship"
+
+        sfx = client.get("/api/library/sfx?favorite=true").json()
+        assert len(sfx) == 1 and sfx[0]["id"] == "sfx_ping"
+
+        assert (
+            client.put(
+                "/api/library/favorites/sfx/sfx_ping", json={"is_favorite": False}
+            ).status_code
+            == 200
+        )
+        assert client.get("/api/library/sfx?favorite=true").json() == []
+
+        invalid = client.put("/api/library/favorites/music/x", json={"is_favorite": True})
+        assert invalid.status_code == 422
+    finally:
+        app.state.engine.dispose()
