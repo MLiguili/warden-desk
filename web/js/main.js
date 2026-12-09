@@ -8,6 +8,7 @@ import { StateStore } from "./state-store.js";
 import { AmbienceUI } from "./ui/ambience.js";
 import { ModalsUI } from "./ui/modals.js";
 import { PresetsUI } from "./ui/presets.js";
+import { PresetEditorUI } from "./ui/preset-editor.js";
 import { SfxUI } from "./ui/sfx.js";
 import { showToast } from "./ui/toast.js";
 import { TopbarUI } from "./ui/topbar.js";
@@ -214,10 +215,23 @@ async function bootstrap() {
 
   const sfxUI = new SfxUI({ store, engine, api });
 
-  const presetsUI = new PresetsUI({
+  let presetsUI = null;
+  const presetEditorUI = new PresetEditorUI({
+    store,
+    api,
+    onSaveAndPlay: async (savedPreset) => {
+      if (presetsUI) {
+        await presetsUI.applyPreset(savedPreset.id);
+      }
+    },
+  });
+
+  presetsUI = new PresetsUI({
     store,
     engine,
     api,
+    onPreparePreset: () => presetEditorUI.openForCreate(),
+    onEditPreset: (presetId) => presetEditorUI.openForEdit(presetId),
     onPresetApplied: async (preset) => {
       const objInput = document.getElementById("sceneObjective");
       const threatInput = document.getElementById("sceneThreat");

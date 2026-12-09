@@ -70,7 +70,8 @@
     <div class="presets-right">
       <button class="btn btn--sm is-hidden" id="btnUpdatePreset" data-action="update-preset">ATUALIZAR PRESET</button>
       <button class="btn btn--sm" id="btnPresetActions" data-action="preset-actions" title="Ações do preset ativo">⋮</button>
-      <button class="btn btn--sm" id="btnNewPreset" data-action="create-preset">+ PRESET</button>
+      <button class="btn btn--sm" id="btnPreparePreset" data-action="prepare-preset" title="Preparar novo preset sem interromper o áudio atual">+ PREPARAR</button>
+      <button class="btn btn--sm" id="btnNewPreset" data-action="create-preset" title="Salvar o áudio atual como novo preset">+ PRESET</button>
       <button class="btn btn--sm" id="btnToggleWarden" data-action="toggle-warden">WARDEN ▸</button>
     </div>
   </nav>
@@ -251,6 +252,119 @@
       </div>
       <div class="amb-list" id="layerCatalogList" data-slot="layer-catalog-list"></div>
     </div>
+
+    <!-- DRAWER: EDITOR DE PRESET EM SILÊNCIO (BLIND EDIT) -->
+    <aside class="drawer drawer--editor" id="presetEditorDrawer" data-overlay="preset_editor_drawer" role="dialog" aria-label="Editor de Preset em Silêncio">
+      <div class="editor-header">
+        <div class="module-header">
+          <h2 class="module-title" id="peDrawerTitle">EDITOR DE PRESET</h2>
+          <button class="btn btn--sm" id="btnClosePresetEditor" data-action="close-overlay">FECHAR ×</button>
+        </div>
+        <div class="editor-status-bar">
+          <span class="editor-blind-badge">● EDITANDO EM SILÊNCIO</span>
+          <span class="editor-live-pill" id="peLiveStatus">AO VIVO: SILÊNCIO</span>
+        </div>
+      </div>
+
+      <div class="editor-body">
+        <section class="editor-section">
+          <h3 class="editor-section-title">IDENTIFICAÇÃO &amp; CENA</h3>
+          <div class="field-group">
+            <label class="field-label" for="peName">NOME DO PRESET</label>
+            <input class="field-input" type="text" id="peName" maxlength="80" placeholder="Ex.: 02. SALA DE MÁQUINAS" />
+          </div>
+          <div class="editor-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="peObjective">OBJETIVO DA CENA</label>
+              <input class="field-input" type="text" id="peObjective" placeholder="Opcional" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="peThreat">AMEAÇA / RELÓGIO</label>
+              <input class="field-input" type="text" id="peThreat" placeholder="Opcional" />
+            </div>
+          </div>
+        </section>
+
+        <section class="editor-section">
+          <h3 class="editor-section-title">MOOD &amp; COMBATE</h3>
+          <div class="editor-mood-grid" id="peMoodGrid" role="group" aria-label="Zona de Mood do preset"></div>
+          <label class="checkbox-row editor-combat-row">
+            <input type="checkbox" id="peCombatMode" />
+            <span>INICIAR EM MODO DE COMBATE</span>
+          </label>
+        </section>
+
+        <section class="editor-section">
+          <h3 class="editor-section-title">AMBIENTE, VARIANTES &amp; ELEMENTOS</h3>
+          <div class="editor-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="peEnvironment">AMBIENTE</label>
+              <select class="field-input" id="peEnvironment"></select>
+            </div>
+            <div class="field-group">
+              <span class="field-label">VARIANTE</span>
+              <div class="segmented" id="peVariantGroup" role="group" aria-label="Variante do ambiente">
+                <button type="button" class="seg-btn is-active" data-pe-variant="normal">NORMAL</button>
+                <button type="button" class="seg-btn" data-pe-variant="emergency">EMERGÊNCIA</button>
+                <button type="button" class="seg-btn" data-pe-variant="no_power">SEM ENERGIA</button>
+              </div>
+            </div>
+          </div>
+          <div class="editor-slider-row">
+            <span class="field-label">INTENSIDADE</span>
+            <input type="range" id="peIntensity" min="0" max="100" step="0.5" value="75" aria-label="Intensidade do ambiente no preset" />
+            <span class="editor-slider-val tabular" id="peIntensityVal">75%</span>
+          </div>
+          <div class="field-group">
+            <span class="field-label">ELEMENTOS CONTEXTUAIS</span>
+            <div class="editor-elements-grid" id="peElementsGrid"></div>
+          </div>
+        </section>
+
+        <section class="editor-section">
+          <h3 class="editor-section-title">CAMADAS LIVRES (ATÉ 4 SLOTS)</h3>
+          <div class="editor-layers-list" id="peLayersList"></div>
+        </section>
+
+        <section class="editor-section">
+          <h3 class="editor-section-title">MIXER &amp; STINGER</h3>
+          <div class="editor-mixer-grid">
+            <div class="mixer-row">
+              <span>MASTER</span>
+              <input type="range" id="peVolMaster" min="0" max="100" value="85" aria-label="Master do preset" />
+              <span class="tabular" id="peVolMasterVal">85%</span>
+            </div>
+            <div class="mixer-row">
+              <span>MÚSICA</span>
+              <input type="range" id="peVolMusic" min="0" max="100" value="75" aria-label="Música do preset" />
+              <span class="tabular" id="peVolMusicVal">75%</span>
+            </div>
+            <div class="mixer-row">
+              <span>AMBIENTE</span>
+              <input type="range" id="peVolAmbience" min="0" max="100" value="80" aria-label="Ambiente do preset" />
+              <span class="tabular" id="peVolAmbienceVal">80%</span>
+            </div>
+            <div class="mixer-row">
+              <span>SFX</span>
+              <input type="range" id="peVolSfx" min="0" max="100" value="90" aria-label="SFX do preset" />
+              <span class="tabular" id="peVolSfxVal">90%</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="peStinger">STINGER ATIVO</label>
+            <select class="field-input" id="peStinger"></select>
+          </div>
+        </section>
+      </div>
+
+      <div class="editor-footer">
+        <button type="button" class="btn btn--sm" id="btnPeCancel">CANCELAR</button>
+        <div class="editor-footer-actions">
+          <button type="button" class="btn btn--sm" id="btnPeSave">SALVAR</button>
+          <button type="button" class="btn btn--primary btn--sm" id="btnPeSavePlay">▶ SALVAR E INICIAR AGORA</button>
+        </div>
+      </div>
+    </aside>
   </main>
 
   <!-- POPOVER T1a: MIXER DE CANAIS -->
@@ -276,12 +390,14 @@
     </div>
   </div>
 
-  <!-- POPOVER AÇÕES DO PRESET ATIVO -->
+  <!-- POPOVER AÇÕES DO PRESET -->
   <div class="popover" id="presetActionsPopover" data-overlay="preset_actions_popover" role="dialog" aria-label="Ações do Preset">
     <div class="module-header">
-      <h2 class="module-title">AÇÕES DO PRESET</h2>
-      <button class="btn btn--xs" data-action="close-overlay">×</button>
+      <h2 class="module-title" id="presetActionsTitle">AÇÕES DO PRESET</h2>
+      <button class="btn btn--sm" data-action="close-overlay">×</button>
     </div>
+    <button class="btn btn--sm" data-action="preset-edit-blind">EDITAR EM SILÊNCIO</button>
+    <button class="btn btn--sm" data-action="preset-prepare-new">+ PREPARAR NOVO PRESET</button>
     <button class="btn btn--sm" data-action="preset-rename">RENOMEAR PRESET</button>
     <button class="btn btn--sm" data-action="preset-duplicate">DUPLICAR PRESET</button>
     <button class="btn btn--sm" data-action="preset-move-left">◂ MOVER ESQUERDA</button>
