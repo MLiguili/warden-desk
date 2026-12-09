@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|
 | **M1-01** | Infra & Preparação de Áudio (`scripts/prepare_audio.py`) | Scripts / Infra | — | M | [x] |
 | **M1-02** | Backend M1 (SQLite/SQLModel, Config, Catálogo, Streaming seguro) | Backend | M1-01 | G | [x] |
-| **M1-03** | Front-end Base (`tokens.css`, `base/layout/components.css`, `index.html`) | Front-end | — | M | [ ] |
+| **M1-03** | Front-end Base (`tokens.css`, `base/layout/components.css`, `index.html`) | Front-end | — | M | [x] |
 | **M1-04** | Motor Web Audio (`audio-engine/*` com proteções ADR-003) | Áudio / JS | M1-02 | G | [ ] |
 | **M1-05** | UI M1 (`wheel.js`, `ambience.js`, `topbar.js`, `main.js`) | Front-end | M1-03, M1-04 | G | [ ] |
 
@@ -25,7 +25,7 @@
   - **Escopo:** Engine SQLite em modo WAL (`PRAGMA foreign_keys=ON`), tabelas SQLModel (`schema_meta`, `app_preferences`, `campaigns`, `favorites`, `scene_presets`, `session_state`, `crew_members`, `creatures`, `session_notes`), `CatalogService` (parser/validador `library.yaml`, reload, créditos TASL, `gain_db`, órfãos, fallback de ambientes), `MediaService` (`GET /api/media/{asset_id}` com Range `206` e proteção contra *path traversal* `400/403`), e rotas `/api/health`, `/api/config` (`GET`/`PATCH`), `/api/library*`.
   - **Aceite:** `tests/test_health.py` e `tests/test_library_and_media.py` verdes cobrindo happy path, Range `206`, `404` ausente e `400/403` path traversal.
 
-- [ ] **M1-03 — Front-end Base (`web/css/` + `web/index.html`)**
+- [x] **M1-03 — Front-end Base (`web/css/` + `web/index.html`)**
   - **Escopo:** Copiar `docs/design/tokens.css` para `web/css/tokens.css` e migrar `docs/design/prototype/cockpit.html` para `web/index.html` + `web/css/{base,layout,components}.css` preservando `data-action`, `data-slot`, `data-overlay`, `body[data-mood]`, slugs EN e rótulos PT-BR, sem build step e sem hex literais fora de `tokens.css`.
   - **Aceite:** Zero hex literais fora de `web/css/tokens.css`, layout sem scroll no Sound Manager em `1366×768` e `/` servido pelo FastAPI.
 

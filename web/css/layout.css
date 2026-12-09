@@ -1,0 +1,202 @@
+/* ============================================================================
+   LAYOUT PRINCIPAL — COCKPIT 1366x768+ (ZERO SCROLL NO SOUND MANAGER)
+   ============================================================================ */
+
+/* 1. TOPBAR GLOBAL (44px) */
+.topbar {
+  position: relative;
+  height: 44px;
+  min-height: 44px;
+  background: var(--bg-panel);
+  border-bottom: var(--bw-thin) solid var(--border);
+  padding: 0 var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  z-index: var(--z-topbar);
+  transition: border-color var(--dur-base) var(--ease-out);
+}
+
+body[data-panic="true"] .topbar {
+  border-top: 3px solid var(--accent-red);
+  border-bottom-color: var(--accent-red);
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.loading-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.loading-strip-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent-mood);
+  transition: width 220ms linear, opacity 240ms var(--ease-out);
+}
+
+/* 2. BARRA DE PRESETS DE CENA (38px) */
+.presets-bar {
+  height: 38px;
+  min-height: 38px;
+  background: var(--bg-void);
+  border-bottom: var(--bw-thin) solid var(--border);
+  padding: 0 var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  z-index: var(--z-presets);
+}
+
+.presets-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.presets-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 3. WORKSPACE PRINCIPAL */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+.sound-manager {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sp-2) 10px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow: hidden;
+  transition: opacity var(--dur-base);
+}
+
+body[data-audio="locked"] .sound-manager,
+body[data-audio="paused"] .sound-manager {
+  opacity: 0.72;
+}
+
+.sm-top-row {
+  display: grid;
+  grid-template-columns: 292px 1fr;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+}
+
+@media (min-width: 1680px) {
+  .sm-top-row {
+    grid-template-columns: 364px 1fr;
+    gap: var(--sp-3);
+  }
+}
+
+.module {
+  background: var(--bg-panel);
+  border: var(--bw-strong) solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  position: relative;
+  transition: border-color var(--dur-mood) var(--ease-out);
+}
+
+.module--mood {
+  border-color: var(--accent-mood);
+}
+
+.module--sfx {
+  flex: 1;
+  min-height: 0;
+  justify-content: space-between;
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: var(--bw-thin) solid var(--border);
+}
+
+/* PAINEL LATERAL DO WARDEN (RECOLHÍVEL) */
+.warden-panel {
+  width: 344px;
+  min-width: 344px;
+  background: var(--bg-panel);
+  border-left: var(--bw-strong) solid var(--border);
+  padding: var(--sp-2) 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  transition: width var(--dur-base) var(--ease-out), min-width var(--dur-base) var(--ease-out);
+}
+
+@media (min-width: 1680px) {
+  .warden-panel {
+    width: 420px;
+    min-width: 420px;
+  }
+}
+
+body.warden-collapsed .warden-panel {
+  width: 40px;
+  min-width: 40px;
+  padding: var(--sp-2) 4px;
+  align-items: center;
+}
+
+.warden-collapsed-rail {
+  display: none;
+}
+
+body.warden-collapsed .warden-expanded {
+  display: none;
+}
+
+body.warden-collapsed .warden-collapsed-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+}
+
+.warden-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}

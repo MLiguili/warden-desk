@@ -3,53 +3,359 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Warden Desk — Sound Manager & Mothership Cockpit</title>
+  <title>WARDEN DESK // Cockpit Mothership</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Jost:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/tokens.css" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg-void);
-      color: var(--text-main);
-      font-family: var(--sans);
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-    .boot-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--accent-mood);
-      border-radius: 8px;
-      padding: 28px;
-      max-width: 560px;
-      width: 100%;
-    }
-    h1 {
-      font-family: var(--mono);
-      font-size: 1.25rem;
-      letter-spacing: 0.08em;
-      color: var(--accent-mood);
-      margin-bottom: 8px;
-    }
-    p { color: var(--text-dim); line-height: 1.5; margin-bottom: 16px; }
-    .status {
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      padding: 12px;
-      border-radius: 6px;
-      color: var(--accent-cyan);
-    }
-  </style>
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
 </head>
-<body data-mood="silence" data-combat="false">
-  <main class="boot-card">
-    <h1>WARDEN DESK // M0 BOOT</h1>
-    <p>Esqueleto operacional do Sound Manager &amp; Mothership Cockpit pronto para a M1.</p>
-    <div id="health-status" class="status">Verificando /api/health...</div>
+<body data-mood="silence" data-combat="false" data-panic="false" data-audio="locked">
+
+  <!-- 1. TOPBAR GLOBAL -->
+  <header class="topbar" data-slot="topbar">
+    <div class="topbar-left">
+      <span class="brand-pill">WARDEN DESK</span>
+      <button class="btn btn--primary" id="btnSessionState" data-action="session-unlock">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="sessionStateLabel" data-slot="session-status-label">INICIAR SESSÃO</span>
+      </button>
+      <span class="campaign-tag" id="campaignTag" data-slot="campaign-name">CAMPANHA PADRÃO</span>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn" id="btnMixer" data-action="toggle-mixer">
+        <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        MIXER
+      </button>
+      <div class="master-control">
+        <span>MST</span>
+        <input class="master-slider-input" type="range" id="masterSlider" data-action="master-volume" min="0" max="100" value="85" aria-label="Volume Master" />
+        <span class="tabular" id="masterVal" data-slot="master-volume-label">85%</span>
+      </div>
+      <button class="btn" id="btnPause" data-action="toggle-pause">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <span id="pauseLabel" data-slot="pause-label">PAUSA</span>
+      </button>
+      <button class="btn" id="btnLibrary" data-action="open-library">
+        BIBLIOTECA
+        <span class="badge-count is-hidden" id="libAlertBadge" data-slot="library-alert-badge">0</span>
+      </button>
+      <button class="btn" id="btnConfig" data-action="open-config" aria-label="Configurações">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="btn btn--panic" id="btnPanic" data-action="toggle-panic">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <span id="panicLabel" data-slot="panic-label">PANIC MUTE</span>
+      </button>
+    </div>
+
+    <div class="loading-strip">
+      <div class="loading-strip-fill" id="loadingStripFill" data-slot="loading-progress"></div>
+    </div>
+  </header>
+
+  <!-- FAIXA CONDICIONAL DE STATUS (Áudio Bloqueado / Recuperação / Panic) -->
+  <div class="system-banner is-visible" id="systemBanner" data-slot="system-banner">
+    <span id="systemBannerText" data-slot="system-banner-text">ÁUDIO BLOQUEADO PELO NAVEGADOR — CLIQUE EM INICIAR SESSÃO PARA DESTRAVAR.</span>
+    <button class="btn btn--primary btn--sm" id="systemBannerAction" data-action="banner-primary">INICIAR SESSÃO</button>
+  </div>
+
+  <!-- 2. BARRA DE PRESETS DE CENA -->
+  <nav class="presets-bar" aria-label="Presets de Cena">
+    <div class="presets-tabs" id="presetsTabs" data-slot="presets-tabs"></div>
+    <div class="presets-right">
+      <button class="btn btn--sm is-hidden" id="btnUpdatePreset" data-action="update-preset">ATUALIZAR PRESET</button>
+      <button class="btn btn--sm" id="btnPresetActions" data-action="preset-actions" title="Ações do preset ativo">⋮</button>
+      <button class="btn btn--sm" id="btnNewPreset" data-action="create-preset">+ PRESET</button>
+      <button class="btn btn--sm" id="btnToggleWarden" data-action="toggle-warden">WARDEN ▸</button>
+    </div>
+  </nav>
+
+  <!-- 3. WORKSPACE -->
+  <main class="workspace">
+    <!-- ÁREA PRINCIPAL: SOUND MANAGER -->
+    <section class="sound-manager" aria-label="Sound Manager">
+      <div class="sm-top-row">
+        <!-- MÓDULO A: RODA DE MOOD -->
+        <div class="module module--mood">
+          <div class="module-header">
+            <h2 class="module-title">RODA DE MOOD</h2>
+            <span class="module-meta tabular" id="xfadeMeta" data-slot="crossfade-meta">XFADE 3.0s</span>
+          </div>
+
+          <div class="mood-readout">
+            <span class="mood-zone-title" id="moodZoneTitle" data-slot="mood-zone-title">SILÊNCIO</span>
+            <span class="mood-track-label" id="moodTrackLabel" data-slot="mood-track-title">Sem música / Drone mínimo</span>
+            <div class="xfade-bar" id="xfadeBar" data-slot="crossfade-bar"></div>
+          </div>
+
+          <div class="wheel-stage" id="wheelStage">
+            <svg class="wheel-svg" id="moodWheelSvg" data-slot="mood-wheel" viewBox="0 0 240 240" aria-label="Roda de Mood de 9 zonas"></svg>
+            <div class="combat-lock-overlay" id="combatOverlay">
+              <svg class="ico ico--lg ico--danger" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span class="combat-lock-title">COMBATE ATIVO</span>
+              <span class="combat-lock-sub" id="combatReturnHint" data-slot="combat-return-hint">Retorna a: Silêncio</span>
+            </div>
+          </div>
+
+          <button class="btn btn--combat" id="btnCombat" data-action="toggle-combat">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>
+            <span id="combatBtnLabel" data-slot="combat-btn-label">MODO COMBATE</span>
+          </button>
+        </div>
+
+        <!-- MÓDULO B: AMBIENTE, VARIANTE, ELEMENTOS E CAMADAS -->
+        <div class="module">
+          <div class="module-header">
+            <h2 class="module-title">AMBIENTE &amp; CAMADAS</h2>
+            <button class="btn btn--sm" id="btnOpenAmbCatalog" data-action="open-ambience-catalog">TROCAR AMBIENTE ▸</button>
+          </div>
+
+          <div class="amb-header-row">
+            <div class="amb-title-wrap">
+              <span class="amb-name" id="ambName" data-slot="ambience-name">SEM AMBIENTE</span>
+              <span class="module-meta" id="ambCategory" data-slot="ambience-category">—</span>
+            </div>
+            <span class="module-meta tabular" id="ambXfadeMeta" data-slot="ambience-status">LOOP SEM EMENDA</span>
+          </div>
+
+          <div class="amb-controls-row">
+            <div class="segmented" id="variantControl" data-slot="variant-control" role="group" aria-label="Variante de estado da nave">
+              <button class="seg-btn is-active" data-action="select-variant" data-variant="normal">NORMAL</button>
+              <button class="seg-btn" data-action="select-variant" data-variant="emergency">EMERGÊNCIA</button>
+              <button class="seg-btn" data-action="select-variant" data-variant="no_power">SEM ENERGIA</button>
+            </div>
+            <div class="intensity-pill">
+              <span>INTENS.</span>
+              <input type="range" id="intensitySlider" data-action="ambience-intensity" min="0" max="100" value="75" aria-label="Intensidade do Ambiente" />
+              <span class="tabular" id="intensityVal" data-slot="ambience-intensity-label">75%</span>
+            </div>
+          </div>
+
+          <div class="elements-grid" id="elementsGrid" data-slot="elements-grid" aria-label="Elementos contextuais"></div>
+          <div class="layers-grid" id="layersGrid" data-slot="layers-grid" aria-label="Camadas livres"></div>
+        </div>
+      </div>
+
+      <!-- MÓDULO C: SONS ÚNICOS (SFX) & STINGER -->
+      <div class="module module--sfx">
+        <div class="sfx-toolbar">
+          <h2 class="module-title">SONS ÚNICOS</h2>
+          <div class="chips-row" id="sfxChips" data-slot="sfx-chips">
+            <button class="chip is-active" data-action="filter-sfx" data-cat="all">TODOS</button>
+            <button class="chip" data-action="filter-sfx" data-cat="fav">★ FAV</button>
+            <button class="chip" data-action="filter-sfx" data-cat="ship_mech">NAVE</button>
+            <button class="chip" data-action="filter-sfx" data-cat="alert_combat">ALERTA</button>
+            <button class="chip" data-action="filter-sfx" data-cat="creature_horror">CRIATURA</button>
+            <button class="chip" data-action="filter-sfx" data-cat="human">HUMANO</button>
+            <button class="chip" data-action="filter-sfx" data-cat="ambience">AMBIENTE</button>
+          </div>
+          <input class="search-input" type="text" id="sfxSearch" data-action="sfx-search" placeholder="Buscar SFX..." />
+        </div>
+
+        <div class="sfx-grid" id="sfxGrid" data-slot="sfx-grid"></div>
+
+        <div class="stinger-bar">
+          <button class="btn btn--stinger" id="btnStinger" data-action="trigger-stinger">
+            <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span id="stingerLabel" data-slot="stinger-label">STINGER</span>
+          </button>
+          <span class="module-meta" id="lastSfxLabel" data-slot="last-sfx">ÚLTIMO: —</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAINEL LATERAL DO WARDEN (RECOLHÍVEL) -->
+    <aside class="warden-panel" data-slot="warden-panel" aria-label="Painel do Warden">
+      <div class="warden-collapsed-rail">
+        <button class="btn btn--icon-rail" id="btnExpandWarden" data-action="toggle-warden" title="Expandir Painel Warden">◂</button>
+        <span class="rail-title">PAINEL DO WARDEN</span>
+      </div>
+
+      <div class="warden-expanded">
+        <div class="module-header">
+          <h2 class="module-title">APOIO DO WARDEN</h2>
+          <span class="autosave-badge" id="autosaveBadge" data-slot="autosave-status">● SALVO</span>
+        </div>
+
+        <div class="warden-tabs">
+          <button class="w-tab is-active" data-action="warden-tab" data-wtab="scene">CENA</button>
+          <button class="w-tab" data-action="warden-tab" data-wtab="crew">TRIPULAÇÃO</button>
+          <button class="w-tab" data-action="warden-tab" data-wtab="bestiary">BESTIÁRIO</button>
+        </div>
+
+        <!-- ABA 1: CENA & HISTÓRIA -->
+        <div class="w-pane is-active" id="wpane-scene" data-slot="warden-pane-scene">
+          <div class="field-group">
+            <label class="field-label" for="sceneObjective">OBJETIVO DA CENA</label>
+            <input class="field-input" id="sceneObjective" data-action="scene-objective" type="text" placeholder="Objetivo atual da cena..." />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="sceneThreat">AMEAÇA / CLOCK</label>
+            <input class="field-input" id="sceneThreat" data-action="scene-threat" type="text" placeholder="Ameaça ou relógio de tensão..." />
+          </div>
+          <div class="field-group field-group--grow">
+            <label class="field-label" for="sceneNotes">NOTAS DA SESSÃO (AUTOSAVE ≤ 2s)</label>
+            <textarea class="field-textarea" id="sceneNotes" data-action="scene-notes" placeholder="Anotações da sessão..."></textarea>
+          </div>
+        </div>
+
+        <!-- ABA 2: TRIPULAÇÃO (DP9) -->
+        <div class="w-pane" id="wpane-crew" data-slot="warden-pane-crew">
+          <div class="warden-toolbar-row">
+            <button class="btn btn--sm" id="btnToggleCrewForm" data-action="toggle-crew-form">+ TRIPULANTE</button>
+          </div>
+          <div id="crewFormContainer"></div>
+          <div id="crewList" data-slot="crew-list" class="bestiary-list"></div>
+        </div>
+
+        <!-- ABA 3: BESTIÁRIO -->
+        <div class="w-pane" id="wpane-bestiary" data-slot="warden-pane-bestiary">
+          <div class="warden-toolbar-row">
+            <input class="search-input search-input--full" type="text" id="bestiarySearch" data-action="bestiary-search" placeholder="Buscar criatura..." />
+            <button class="btn btn--sm" id="btnToggleBestiaryForm" data-action="toggle-bestiary-form">+ CRIATURA</button>
+          </div>
+          <div id="bestiaryFormContainer"></div>
+          <div class="bestiary-list" id="bestiaryList" data-slot="bestiary-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- DRAWER T2: CATÁLOGO DE AMBIENTES -->
+    <div class="drawer" id="ambCatalogDrawer" data-overlay="ambience_drawer" role="dialog" aria-label="Catálogo de Ambientes">
+      <div class="module-header">
+        <h2 class="module-title">CATÁLOGO DE AMBIENTES</h2>
+        <button class="btn btn--sm" id="btnCloseAmbCatalog" data-action="close-overlay">FECHAR ×</button>
+      </div>
+      <div class="chips-row" id="ambCatChips" data-slot="ambience-cat-chips">
+        <button class="chip is-active" data-acat="all">TODOS</button>
+        <button class="chip" data-acat="fav">★ FAV</button>
+        <button class="chip" data-acat="ship">NAVE</button>
+        <button class="chip" data-acat="station">ESTAÇÃO</button>
+        <button class="chip" data-acat="surface">SUPERFÍCIE</button>
+        <button class="chip" data-acat="custom">CUSTOM</button>
+      </div>
+      <input class="search-input search-input--full" type="text" id="ambSearch" data-action="ambience-search" placeholder="Buscar ambiente..." />
+      <div class="amb-list" id="ambCatalogList" data-slot="ambience-catalog-list"></div>
+    </div>
+
+    <!-- DRAWER T3: SELETOR DE CAMADA -->
+    <div class="drawer drawer--narrow" id="layerSelectorDrawer" data-overlay="layer_drawer" role="dialog" aria-label="Selecionar Camada">
+      <div class="module-header">
+        <h2 class="module-title">ADICIONAR CAMADA LIVRE</h2>
+        <button class="btn btn--sm" id="btnCloseLayerDrawer" data-action="close-overlay">FECHAR ×</button>
+      </div>
+      <div class="amb-list" id="layerCatalogList" data-slot="layer-catalog-list"></div>
+    </div>
   </main>
+
+  <!-- POPOVER T1a: MIXER DE CANAIS -->
+  <div class="popover" id="mixerPopover" data-overlay="mixer_popover" role="dialog" aria-label="Mixer de Canais">
+    <div class="module-header">
+      <h2 class="module-title">MIXER DE CANAIS</h2>
+      <button class="btn btn--xs" id="btnCloseMixer" data-action="close-overlay">×</button>
+    </div>
+    <div class="mixer-row">
+      <span>MÚSICA</span>
+      <input type="range" id="volMusic" data-action="channel-volume" data-channel="music" min="0" max="100" value="75" />
+      <span class="tabular" id="valMusic">75%</span>
+    </div>
+    <div class="mixer-row">
+      <span>AMBIENTE</span>
+      <input type="range" id="volAmb" data-action="channel-volume" data-channel="ambience" min="0" max="100" value="75" />
+      <span class="tabular" id="valAmb">75%</span>
+    </div>
+    <div class="mixer-row">
+      <span>SFX</span>
+      <input type="range" id="volSfx" data-action="channel-volume" data-channel="sfx" min="0" max="100" value="85" />
+      <span class="tabular" id="valSfx">85%</span>
+    </div>
+  </div>
+
+  <!-- POPOVER AÇÕES DO PRESET ATIVO -->
+  <div class="popover" id="presetActionsPopover" data-overlay="preset_actions_popover" role="dialog" aria-label="Ações do Preset">
+    <div class="module-header">
+      <h2 class="module-title">AÇÕES DO PRESET</h2>
+      <button class="btn btn--xs" data-action="close-overlay">×</button>
+    </div>
+    <button class="btn btn--sm" data-action="preset-rename">RENOMEAR PRESET</button>
+    <button class="btn btn--sm" data-action="preset-duplicate">DUPLICAR PRESET</button>
+    <button class="btn btn--sm" data-action="preset-move-left">◂ MOVER ESQUERDA</button>
+    <button class="btn btn--sm" data-action="preset-move-right">MOVER DIREITA ▸</button>
+    <button class="btn btn--sm btn--danger" data-action="preset-delete">EXCLUIR PRESET</button>
+  </div>
+
+  <!-- MODAL T6: BIBLIOTECA & CRÉDITOS -->
+  <div class="modal-backdrop" id="libraryModal" data-overlay="library_modal" role="dialog" aria-modal="true" aria-label="Biblioteca e Créditos">
+    <div class="modal-box">
+      <div class="module-header">
+        <h2 class="module-title">BIBLIOTECA DE ÁUDIO &amp; CRÉDITOS CC</h2>
+        <button class="btn btn--sm" data-close-modal="libraryModal">FECHAR ×</button>
+      </div>
+      <div class="validation-summary" id="libraryValidationSummary" data-slot="library-validation-summary"></div>
+      <table class="data-table" data-slot="library-table">
+        <thead>
+          <tr><th>ASSET</th><th>TIPO</th><th>STATUS</th><th>AUTOR / LICENÇA TASL</th></tr>
+        </thead>
+        <tbody id="libraryTableBody"></tbody>
+      </table>
+      <div class="modal-actions">
+        <button class="btn btn--sm" id="btnRevalidateLibrary" data-action="revalidate-library">REVALIDAR</button>
+        <button class="btn btn--sm" id="btnCopyCredits" data-action="copy-credits">COPIAR CRÉDITOS (MD)</button>
+        <button class="btn btn--primary btn--sm" data-close-modal="libraryModal">CONCLUIR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL T7: CONFIGURAÇÕES -->
+  <div class="modal-backdrop" id="configModal" data-overlay="config_modal" role="dialog" aria-modal="true" aria-label="Configurações">
+    <div class="modal-box modal-box--sm">
+      <div class="module-header">
+        <h2 class="module-title">CONFIGURAÇÕES</h2>
+        <button class="btn btn--sm" data-close-modal="configModal">FECHAR ×</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="cfgAudioDir">PASTA DA BIBLIOTECA DE ÁUDIO (FORA DO GIT)</label>
+        <input class="field-input mono" id="cfgAudioDir" type="text" readonly />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="cfgCrossfade">CROSSFADE MÚSICA / AMBIENTE (2.0–4.0s)</label>
+        <input class="field-input mono" id="cfgCrossfade" type="number" min="2.0" max="4.0" step="0.1" value="3.0" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="cfgCombatCrossfade">CROSSFADE MODO COMBATE (0.2–1.5s)</label>
+        <input class="field-input mono" id="cfgCombatCrossfade" type="number" min="0.2" max="1.5" step="0.1" value="1.2" />
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="cfgStingerDuck" checked />
+        <span>DUCKING DO STINGER (−6 dB por 2.0 s na música)</span>
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn--sm" data-close-modal="configModal">CANCELAR</button>
+        <button class="btn btn--primary btn--sm" id="btnSaveConfig" data-action="save-config">SALVAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO: ATUALIZAR PRESET -->
+  <div class="modal-backdrop" id="confirmPresetModal" data-overlay="confirm_preset_modal" role="dialog" aria-modal="true">
+    <div class="modal-box modal-box--sm">
+      <div class="module-header">
+        <h2 class="module-title">ATUALIZAR PRESET DE CENA</h2>
+      </div>
+      <p class="modal-text" id="confirmPresetText"></p>
+      <div class="modal-actions">
+        <button class="btn btn--sm" data-close-modal="confirmPresetModal">CANCELAR</button>
+        <button class="btn btn--primary btn--sm" id="btnConfirmPresetSave" data-action="confirm-preset-save">CONFIRMAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PILHA DE TOASTS NÃO BLOQUEANTES -->
+  <div class="toast-stack" id="toastStack" data-slot="toast-stack" aria-live="polite"></div>
 
   <script type="module" src="/js/main.js"></script>
 </body>
