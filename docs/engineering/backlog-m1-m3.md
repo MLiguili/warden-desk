@@ -44,7 +44,7 @@
 | ID | Fatia / Tarefa | Camada | Dep. | Est. | Status |
 |---|---|---|---|---|---|
 | **M2-01** | Backend M2 (Presets, SessionState, Favoritos) | Backend | M1-02 | M | [x] |
-| **M2-02** | Audio + UI M2 (SFX/Stinger, Presets, Pós-F5, Modais T6/T7) | Áudio / Front-end | M1-05, M2-01 | G | [ ] |
+| **M2-02** | Audio + UI M2 (SFX/Stinger, Presets, Pós-F5, Modais T6/T7) | Áudio / Front-end | M1-05, M2-01 | G | [x] |
 
 ### Detalhamento & Critérios de Aceite — M2
 
@@ -52,7 +52,7 @@
   - **Escopo:** CRUD + duplicação + reordenação de Presets de Cena; `GET`/`PUT`/`PATCH /api/session-state` com incremento monotônico de `version`; `PUT /api/library/favorites/{target_type}/{target_id}`.
   - **Aceite:** `tests/test_m2_session_presets.py` verde cobrindo CRUD, ordenação, `404`, incremento de `version` e favoritos refletidos em `/api/library/*`.
 
-- [ ] **M2-02 — Audio + UI M2 (SFX/Stinger, Presets, Recuperação pós-F5, Modais T6/T7)**
+- [x] **M2-02 — Audio + UI M2 (SFX/Stinger, Presets, Recuperação pós-F5, Modais T6/T7)**
   - **Escopo:** Pool de SFX (8 vozes, *pinned*, `< 50 ms`) + Stinger com ducking opcional (`-6 dB / 2 s`), `ui/sfx.js` (filtros, busca, favoritos, flash `220 ms`), `ui/presets.js` (abas no topo, marcador `●`, aplicar em 1 clique, atualizar com confirmação, menu de ações), sync de `SessionState` (debounce 500 ms + `pagehide` keepalive + `Retomar Sessão` `< 3 s` pós-F5), e `ui/modals.js` (T6 Biblioteca/Créditos/Revalidar + T7 Configurações persistidas via `PATCH /api/config`).
   - **Aceite:** Fluxo completo de sessão sonora funcionando ponta a ponta com recuperação pós-F5 e créditos TASL copiáveis em Markdown.
 
