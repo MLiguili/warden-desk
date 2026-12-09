@@ -73,6 +73,39 @@ def test_campaigns_and_crew_dp9_validation(tmp_path: Path) -> None:
         app.state.engine.dispose()
 
 
+def test_crew_patch_clamps_health_and_wounds_when_max_reduced(tmp_path: Path) -> None:
+    """Garante clamp automático de health e wounds ao reduzir health_max/wounds_max (BUG-04)."""
+    app = create_app(Settings(audio_dir=tmp_path / "audio", db_path=tmp_path / "warden.db"))
+    try:
+        client = TestClient(app)
+        created = client.post(
+            "/api/crew",
+            json={
+                "name": "Ripley",
+                "role_class": "Teamster",
+                "health": 10,
+                "health_max": 10,
+                "wounds": 2,
+                "wounds_max": 2,
+                "stress": 2,
+            },
+        )
+        assert created.status_code == 201
+        crew_id = created.json()["id"]
+
+        res_hp = client.patch(f"/api/crew/{crew_id}", json={"health_max": 5})
+        assert res_hp.status_code == 200
+        assert res_hp.json()["health_max"] == 5
+        assert res_hp.json()["health"] == 5
+
+        res_wounds = client.patch(f"/api/crew/{crew_id}", json={"wounds_max": 1})
+        assert res_wounds.status_code == 200
+        assert res_wounds.json()["wounds_max"] == 1
+        assert res_wounds.json()["wounds"] == 1
+    finally:
+        app.state.engine.dispose()
+
+
 def test_bestiary_starts_empty_crud_and_search(tmp_path: Path) -> None:
     """Garante que o Bestiário nasce vazio (F3) e suporta CRUD + busca `?q=`."""
     app = create_app(Settings(audio_dir=tmp_path / "audio", db_path=tmp_path / "warden.db"))
