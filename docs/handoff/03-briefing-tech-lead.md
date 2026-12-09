@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | **De / Para** | PM Sênior → Tech Lead |
-| **Status da M0** | ✅ Arquitetura e Design concluídos e sincronizados · ⏳ POC 3 (áudio real) em finalização |
+| **Status da M0** | ✅ 100% Concluída (Arquitetura, Design e Discovery/POCs 1–3 fechados e sincronizados) |
 | **Fontes da verdade** | [PRD v2](../PRD-v2-warden-desk.md) · [Arquitetura Overview](../architecture/overview.md) · [Contrato de API](../architecture/api-contract.md) · [Modelo de Dados](../architecture/data-model.md) · [ADRs 001–008](../architecture/adr/) · [Design System](../design/design-system.md) · [Protótipo Hi-Fi](../design/prototype/cockpit.html) · [Discovery Resumo](../discovery/00-resumo-executivo.md) |
 | **Pasta de entrega do plano** | `docs/engineering/` |
 
@@ -42,8 +42,13 @@ Estes pontos emergiram da frente de **Discovery & POCs** e do cruzamento final A
 3. **Slugs padronizados em EN** em todo o código/API (`routine`, `mystery`, `hunt`, `panic`, `horror`, `tragedy`, `isolation`, `paranoia`, `silence`, `combat`; variantes `normal | emergency | no_power`); rótulos visíveis (`name`) em **PT-BR**.
 4. **Eventos unificados no padrão `engine:*`:** `engine:lockChanged`, `engine:loadingProgress`, `engine:zoneChanged`, `engine:trackChanged`, `engine:crossfadeProgress`, `engine:sfxTriggered`, `engine:assetError` (e `engine:channelLevels` opcional).
 
-### 2.4 POC 3 (Áudio Real — `docs/discovery/03-poc-pipeline-audio-real.md`)
-- Assim que o relatório da POC 3 for entregue, incorporar na primeira tarefa de infraestrutura da M1 eventuais melhorias apontadas para `scripts/prepare_audio.py` (ex.: flag opcional de *tail-to-head crossfade* para loops e preenchimento TASL no `library.yaml`).
+### 2.4 Melhorias Empíricas da POC 3 em `scripts/prepare_audio.py` ([03-poc-pipeline-audio-real.md](../discovery/03-poc-pipeline-audio-real.md))
+A POC 3 com 7 áudios reais expôs 4 lacunas práticas que devem entrar no início da M1:
+- **P0 — `--trim-silence` (padrão ON para `sfx` e `stinger`):** usar `areverse,silenceremove=start_periods=1,areverse` para eliminar silêncios iniciais (ex.: `95,3 ms` observados) que violam NF1 (`< 50 ms`).
+- **P0 — True Peak `-2.0 dBTP` e tratamento de SFX `< 3 s`:** baixar teto de True Peak no `loudnorm` (evita *overshoot* pós-`libopus`) e usar `apad=pad_dur=3` antes da medição em clipes curtos.
+- **P1 — `-vn` no FFmpeg:** evita falha em MP3s com capa de álbum embutida.
+- **P1 — `--loop-crossfade <seg>` seguro:** usar WAV PCM intermediário + 2 inputs separados com `asetpts=PTS-STARTPTS` (evita o deadlock de `atrim` + `acrossfade` no mesmo stream).
+- **P1 — `ManifestDraftBuilder`:** importar sidecar `sources_metadata.json`, emitir `credit.license_url`, `credit.modified: true`, `credit.modification_note` e `gain_db: 0.0`, inferir `zone_id` via subpasta `music/<zona>/` e gravar o LUFS real pós-encode.
 
 ---
 
