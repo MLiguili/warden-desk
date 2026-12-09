@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     db_path: Path = Path("./data/warden_desk.db")
     crossfade_seconds: float = Field(default=3.0, ge=2.0, le=4.0)
     combat_crossfade_seconds: float = Field(default=1.2, ge=0.2, le=1.5)
+    stinger_duck_enabled: bool = True
     auto_open_browser: bool = True
     reload: bool = False
 
