@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E3 — Wireframes & Amostra Visual // Warden Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       E3 — PRANCHA DE WIREFRAMES (1366x768 & 1920x1080) + AMOSTRA VISUAL
+       Suporta dois modos:
+       1. data-skin="wireframe" -> Low-fi estrutural com cotas e checagem de scroll
+       2. data-skin="mothership" -> Amostra da direção híbrida (Mothership + Terminal)
+       ========================================================================= */
+    :root {
+      --stage-bg: #050608;
+      --toolbar-bg: #111419;
+      --toolbar-border: #252c36;
+      --font-display: "Space Grotesk", sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --font-sans: "Inter", system-ui, sans-serif;
+    }
+
+    /* SKIN: WIREFRAME LOW-FI */
+    [data-skin="wireframe"] {
+      --bg-void: #141619;
+      --bg-panel: #1b1e23;
+      --bg-surface: #23272e;
+      --bg-surface-hover: #2b3039;
+      --border: #3d4450;
+      --border-strong: #697486;
+      --text-main: #e6eaef;
+      --text-dim: #9aa4b2;
+      --accent-primary: #cbd5e1;
+      --accent-primary-dim: rgba(203, 213, 225, 0.14);
+      --accent-mood: #94a3b8;
+      --accent-mood-dim: rgba(148, 163, 184, 0.14);
+      --accent-danger: #f87171;
+      --accent-danger-dim: rgba(248, 113, 113, 0.18);
+      --accent-ok: #86efac;
+      --hazard: repeating-linear-gradient(-45deg, #2d333d 0 6px, #1b1e23 6px 12px);
+    }
+
+    /* SKIN: AMOSTRA VISUAL MOTHERSHIP COMPANION DARK + TERMINAL */
+    [data-skin="mothership"] {
+      --bg-void: #000000;
+      --bg-panel: #0a0c0f;
+      --bg-surface: #12151a;
+      --bg-surface-hover: #1b2028;
+      --border: #2c333d;
+      --border-strong: #ffffff;
+      --text-main: #ffffff;
+      --text-dim: #9aa4b2;
+      --accent-primary: #ffffff; /* Contraste P&B Mothership Companion */
+      --accent-primary-dim: rgba(255, 255, 255, 0.12);
+      --accent-mood: #22d3ee; /* Acento dinâmico da zona ativa */
+      --accent-mood-dim: rgba(34, 211, 238, 0.16);
+      --accent-danger: #ff3344; /* Vermelho crítico (Combate / Panic) */
+      --accent-danger-dim: rgba(255, 51, 68, 0.18);
+      --accent-ok: #22c55e;
+      --hazard: repeating-linear-gradient(-45deg, #ffffff 0 6px, #000000 6px 12px);
+    }
+
+    /* Linguagem geométrica do Mothership Companion (pílulas, bordas 2px, cantos 12px) */
+    [data-skin="mothership"] .module {
+      border: 2px solid #2b323c;
+      border-radius: 12px;
+    }
+    [data-skin="mothership"] .brand-mark,
+    [data-skin="mothership"] .session-pill,
+    [data-skin="mothership"] .sys-btn,
+    [data-skin="mothership"] .btn-panic,
+    [data-skin="mothership"] .btn-combat,
+    [data-skin="mothership"] .btn-stinger,
+    [data-skin="mothership"] .chip,
+    [data-skin="mothership"] .preset-tab,
+    [data-skin="mothership"] .w-tab {
+      border-radius: 999px;
+      border-width: 1.5px;
+    }
+    [data-skin="mothership"] .sys-btn,
+    [data-skin="mothership"] .preset-tab.active {
+      border-color: #ffffff;
+    }
+    [data-skin="mothership"] .btn-stinger {
+      background: #ffffff;
+      color: #000000;
+      border: 2px solid #ffffff;
+    }
+    [data-skin="mothership"] .sfx-pad,
+    [data-skin="mothership"] .elem-btn,
+    [data-skin="mothership"] .layer-slot,
+    [data-skin="mothership"] .wheel-readout,
+    [data-skin="mothership"] .segmented,
+    [data-skin="mothership"] .intensity-box,
+    [data-skin="mothership"] .crew-mini,
+    [data-skin="mothership"] .w-input {
+      border-radius: 10px;
+    }
+    [data-skin="mothership"] .crew-stat-cell {
+      border-radius: 999px;
+      border: 1.5px solid #ffffff;
+      background: #000000;
+      font-weight: 700;
+    }
+
+    * { box-sizing: border-box; }
+    ::selection { background: var(--accent-primary); color: #090b0d; }
+
+    body {
+      margin: 0;
+      background: var(--stage-bg);
+      color: #e6eaef;
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Controles da Prancha de Revisão */
+    .review-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--toolbar-bg);
+      border-bottom: 1px solid var(--toolbar-border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .review-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .review-label {
+      color: #8b98a5;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 4px;
+    }
+
+    .ctrl-btn {
+      background: #1a1f27;
+      color: #d8dee6;
+      border: 1px solid #323b48;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:hover { border-color: #6b7788; }
+    .ctrl-btn.active {
+      background: #ffd400;
+      color: #090b0d;
+      border-color: #ffd400;
+      font-weight: 700;
+    }
+
+    .audit-badge {
+      padding: 5px 10px;
+      border: 1px solid #10b981;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .audit-badge.fail {
+      border-color: #ff2e3b;
+      color: #fca5a5;
+      background: rgba(255, 46, 59, 0.16);
+    }
+
+    /* Palco com escala automática para caber na janela atual */
+    .stage-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px;
+      gap: 12px;
+      overflow: auto;
+    }
+
+    .viewport-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #9aa4b2;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .scale-host {
+      transform-origin: top center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      border: 2px solid #333c48;
+      background: var(--bg-void);
+    }
+
+    /* =========================================================================
+       FRAME DO COCKPIT (MEDIDAS REAIS EM PX: 1366x680 ou 1920x992)
+       ========================================================================= */
+    .cockpit-frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-void);
+      color: var(--text-main);
+      overflow: hidden;
+      font-family: var(--font-sans);
+    }
+
+    /* 1. TOPBAR GLOBAL (44px) */
+    .topbar {
+      height: 44px;
+      min-height: 44px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 30;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--accent-primary);
+      color: #090b0d;
+      padding: 2px 8px;
+      line-height: 1.1;
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--accent-ok);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent-ok);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .global-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sys-btn {
+      height: 32px;
+      padding: 0 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .sys-btn:hover { border-color: var(--border-strong); background: var(--bg-surface-hover); }
+    .sys-btn.active { border-color: var(--accent-primary); color: var(--accent-primary); }
+
+    .master-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-slider {
+      width: 72px;
+      height: 4px;
+      background: var(--border);
+      position: relative;
+    }
+    .mini-slider-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 72%;
+      background: var(--accent-primary);
+    }
+
+    .btn-panic {
+      height: 32px;
+      padding: 0 14px;
+      background: var(--accent-danger-dim);
+      border: 2px solid var(--accent-danger);
+      color: #fecaca;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    /* 2. BARRA DE PRESETS DE CENA (36px) */
+    .presets-bar {
+      height: 36px;
+      min-height: 36px;
+      background: var(--bg-void);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .preset-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .preset-tab {
+      height: 32px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .preset-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border-color: var(--accent-mood);
+      box-shadow: inset 0 -2px 0 var(--accent-mood);
+      font-weight: 700;
+    }
+
+    .dirty-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent-primary);
+      display: inline-block;
+    }
+
+    .preset-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 3. WORKSPACE PRINCIPAL */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ÁREA PROTAGONISTA: SOUND MANAGER (ZERO SCROLL) */
+    .sound-manager {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: auto; /* Medimos scrollHeight > clientHeight para provar zero scroll */
+    }
+
+    /* Linha superior do Sound Manager: Mood + Ambiente */
+    .sm-top-row {
+      display: grid;
+      grid-template-columns: 288px 1fr;
+      gap: 8px;
+      min-height: 0;
+      flex: 0 0 auto;
+    }
+
+    .is-1920 .sm-top-row {
+      grid-template-columns: 360px 1fr;
+      gap: 12px;
+    }
+
+    .module {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Detalhe sutil de acento dinâmico no topo do módulo */
+    [data-skin="mothership"] .module::before {
+      content: none;
+    }
+
+    .module-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .module-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .module-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* RODA DE MOOD */
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wheel-readout {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 4px 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .wheel-zone-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-mood);
+    }
+
+    .wheel-track-name {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .wheel-svg-box {
+      width: 184px;
+      height: 184px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .is-1920 .wheel-svg-box {
+      width: 264px;
+      height: 264px;
+    }
+
+    .btn-combat {
+      width: 100%;
+      height: 34px;
+      background: var(--accent-danger-dim);
+      border: 1px solid var(--accent-danger);
+      color: #fecaca;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    /* AMBIENTE, VARIANTE, ELEMENTOS E CAMADAS */
+    .amb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .amb-name {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .amb-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: var(--bg-void);
+    }
+
+    .seg-btn {
+      height: 32px;
+      padding: 0 10px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active {
+      background: var(--accent-primary);
+      color: #090b0d;
+      font-weight: 700;
+    }
+    .seg-btn.disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .intensity-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .elements-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .elem-btn {
+      height: 38px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .elem-btn.on {
+      border-color: var(--accent-mood);
+      background: var(--accent-mood-dim);
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .layers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .layer-slot {
+      height: 38px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .layer-slot.empty {
+      border-style: dashed;
+      color: var(--text-dim);
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .layer-pill {
+      padding: 2px 6px;
+      border: 1px solid var(--accent-ok);
+      color: var(--accent-ok);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* BLOCO INFERIOR: SFX & STINGER */
+    .sfx-module {
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .sfx-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .sfx-chips {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+
+    .chip {
+      height: 28px;
+      padding: 0 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .chip.active {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      background: var(--accent-primary-dim);
+      font-weight: 700;
+    }
+
+    .sfx-search {
+      height: 28px;
+      width: 148px;
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .sfx-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: minmax(42px, 1fr);
+      gap: 6px;
+      align-content: stretch;
+    }
+
+    .warden-collapsed .sfx-grid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .is-1920 .sfx-grid {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .is-1920.warden-collapsed .sfx-grid {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .sfx-pad {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      min-height: 42px;
+    }
+    .sfx-pad:hover {
+      border-color: var(--accent-mood);
+      background: var(--bg-surface-hover);
+    }
+
+    .sfx-pad-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .sfx-pad-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kbd-slot {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 1px 4px;
+      border: 1px dashed var(--border);
+      color: var(--text-dim);
+    }
+
+    .stinger-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-stinger {
+      flex: 1;
+      height: 36px;
+      background: var(--accent-primary);
+      color: #090b0d;
+      border: 1px solid var(--accent-primary);
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    /* PAINEL LATERAL DO WARDEN (RECOLHÍVEL) */
+    .warden-panel {
+      width: 340px;
+      min-width: 340px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .is-1920 .warden-panel {
+      width: 420px;
+      min-width: 420px;
+    }
+
+    .warden-collapsed .warden-panel {
+      width: 38px;
+      min-width: 38px;
+      padding: 8px 4px;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .warden-collapsed .warden-expanded-content { display: none; }
+    .warden-collapsed-rail { display: none; }
+    .warden-collapsed .warden-collapsed-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      height: 100%;
+    }
+
+    .rail-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .warden-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .w-tab {
+      height: 32px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .w-tab.active {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      background: var(--accent-primary-dim);
+      font-weight: 700;
+    }
+
+    .w-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+    .w-input {
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+    }
+
+    .crew-mini {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crew-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: center;
+    }
+    .crew-stat-cell {
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      padding: 4px;
+    }
+
+    /* OVERLAYS DEMONSTRATIVOS: DRAWER T2 & POPOVER T1a */
+    .demo-drawer {
+      position: absolute;
+      top: 44px; /* Nunca cobre a Topbar nem o Panic Mute */
+      left: 0;
+      bottom: 0;
+      width: 440px;
+      background: var(--bg-panel);
+      border-right: 2px solid var(--accent-primary);
+      padding: 14px;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 16px 0 40px rgba(0,0,0,0.75);
+    }
+    .demo-drawer.open { display: flex; }
+
+    .demo-mixer {
+      position: absolute;
+      top: 46px;
+      right: 170px;
+      width: 280px;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent-primary);
+      padding: 12px;
+      z-index: 28;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    }
+    .demo-mixer.open { display: flex; }
+
+    /* Anotações de cota (só aparecem no modo wireframe) */
+    .dim-tag {
+      position: absolute;
+      bottom: 3px;
+      right: 6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #94a3b8;
+      background: rgba(15, 18, 24, 0.85);
+      padding: 1px 4px;
+      pointer-events: none;
+    }
+    [data-skin="mothership"] .dim-tag { display: none; }
+
+    /* Ícones SVG inline */
+    svg.ico {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body data-skin="wireframe">
+  <!-- BARRA DE CONTROLE DA PRANCHA -->
+  <header class="review-bar">
+    <div class="review-group">
+      <span class="review-label">Viewport:</span>
+      <button class="ctrl-btn active" data-vp="1366">1366×768 (útil 1366×680)</button>
+      <button class="ctrl-btn" data-vp="1920">1920×1080 (útil 1920×992)</button>
+    </div>
+
+    <div class="review-group">
+      <span class="review-label">Painel Warden:</span>
+      <button class="ctrl-btn active" data-warden="open">Aberto</button>
+      <button class="ctrl-btn" data-warden="collapsed">Recolhido</button>
+    </div>
+
+    <div class="review-group">
+      <span class="review-label">Modo:</span>
+      <button class="ctrl-btn active" data-skin-btn="wireframe">Wireframe Low-Fi (Cotas)</button>
+      <button class="ctrl-btn" data-skin-btn="mothership">Amostra Visual Mothership</button>
+    </div>
+
+    <div class="review-group">
+      <span class="review-label">Overlays:</span>
+      <button class="ctrl-btn" id="toggleDrawer">Drawer Ambientes (T2)</button>
+      <button class="ctrl-btn" id="toggleMixer">Popover Mixer (T1a)</button>
+    </div>
+
+    <div class="audit-badge" id="scrollAudit">VERIFICANDO SCROLL...</div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="viewport-meta" id="vpMeta">
+      <span>Resolução alvo: 1366×768 (viewport útil Chrome/Edge: 1366×680)</span>
+      <span>•</span>
+      <span id="sfxCountMeta">SFX visíveis sem scroll: 12</span>
+      <span>•</span>
+      <span id="scaleMeta">Escala da prancha: 100%</span>
+    </div>
+
+    <div class="scale-host" id="scaleHost">
+      <div class="cockpit-frame" id="cockpitFrame" style="width:1366px; height:680px;">
+
+        <!-- 1. TOPBAR GLOBAL (44px) -->
+        <div class="topbar">
+          <div class="brand-cluster">
+            <span class="brand-mark">WARDEN DESK</span>
+            <button class="session-pill">
+              <svg class="ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              ÁUDIO ATIVO
+            </button>
+            <span class="module-meta">CAMPANHA: USCSS NOSTROMO-IV</span>
+          </div>
+
+          <div class="global-controls">
+            <button class="sys-btn" id="btnMixerInFrame">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+              MIXER
+            </button>
+            <div class="master-inline">
+              <span>MST</span>
+              <div class="mini-slider"><div class="mini-slider-fill"></div></div>
+              <span>72%</span>
+            </div>
+            <button class="sys-btn">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              PAUSA
+            </button>
+            <button class="sys-btn">BIBLIOTECA</button>
+            <button class="sys-btn">CONFIG</button>
+            <button class="btn-panic">
+              <svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              PANIC MUTE
+            </button>
+          </div>
+          <span class="dim-tag">TOPBAR 44px</span>
+        </div>
+
+        <!-- 2. BARRA DE PRESETS DE CENA (36px) -->
+        <div class="presets-bar">
+          <div class="preset-tabs">
+            <button class="preset-tab active">
+              <span class="dirty-dot" title="Modificado"></span>
+              01. DOCA DE CARGA
+            </button>
+            <button class="preset-tab">02. CORREDOR ESCURO</button>
+            <button class="preset-tab">03. REATOR INSTÁVEL</button>
+            <button class="preset-tab">04. PONTE DE COMANDO</button>
+            <button class="preset-tab">+ NOVO PRESET</button>
+          </div>
+          <div class="preset-actions">
+            <button class="sys-btn" style="height:28px;">ATUALIZAR PRESET</button>
+            <button class="sys-btn" style="height:28px;" id="btnToggleWardenInFrame">WARDEN ▸</button>
+          </div>
+        </div>
+
+        <!-- 3. WORKSPACE -->
+        <div class="workspace">
+          <!-- ÁREA PRINCIPAL: SOUND MANAGER -->
+          <section class="sound-manager" id="soundManager">
+
+            <!-- LINHA SUPERIOR: RODA DE MOOD + AMBIENTE -->
+            <div class="sm-top-row">
+              <!-- MÓDULO: RODA DE MOOD -->
+              <div class="module">
+                <div class="module-head">
+                  <span class="module-title">RODA DE MOOD</span>
+                  <span class="module-meta">XFADE 3.0s</span>
+                </div>
+                <div class="wheel-wrap">
+                  <div class="wheel-readout">
+                    <span class="wheel-zone-name">MISTÉRIO</span>
+                    <span class="wheel-track-name">Cold_Telemetry_02.ogg</span>
+                  </div>
+                  <div class="wheel-svg-box">
+                    <svg viewBox="0 0 220 220" width="100%" height="100%" aria-label="Wireframe da Roda de Mood com 8 setores + Silêncio">
+                      <!-- Círculo externo -->
+                      <circle cx="110" cy="110" r="102" fill="var(--bg-void)" stroke="var(--border-strong)" stroke-width="1.5"/>
+                      <!-- 8 divisórias de 45 graus (deslocadas 22.5° para o topo ser Rotina) -->
+                      <g stroke="var(--border)" stroke-width="1">
+                        <line x1="110" y1="8" x2="110" y2="212" transform="rotate(22.5 110 110)"/>
+                        <line x1="110" y1="8" x2="110" y2="212" transform="rotate(67.5 110 110)"/>
+                        <line x1="110" y1="8" x2="110" y2="212" transform="rotate(112.5 110 110)"/>
+                        <line x1="110" y1="8" x2="110" y2="212" transform="rotate(157.5 110 110)"/>
+                      </g>
+                      <!-- Setor ativo destacado (Mistério: 22.5° a 67.5°) -->
+                      <path d="M 110 110 L 149 16 A 102 102 0 0 1 204 71 Z" fill="var(--accent-mood-dim)" stroke="var(--accent-mood)" stroke-width="1.5"/>
+                      <!-- Círculo central: Silêncio (~28% raio) -->
+                      <circle cx="110" cy="110" r="30" fill="var(--bg-panel)" stroke="var(--border-strong)" stroke-width="1.5"/>
+                      <text x="110" y="113" text-anchor="middle" fill="var(--text-dim)" font-family="JetBrains Mono" font-size="8">SILÊNCIO</text>
+                      <!-- Rótulos das 8 zonas -->
+                      <g font-family="JetBrains Mono" font-size="8" fill="var(--text-dim)" text-anchor="middle">
+                        <text x="110" y="24">ROTINA</text>
+                        <text x="172" y="54" fill="var(--accent-mood)" font-weight="700">MISTÉRIO</text>
+                        <text x="190" y="113">CAÇADA</text>
+                        <text x="172" y="172">PÂNICO</text>
+                        <text x="110" y="202">HORROR</text>
+                        <text x="48" y="172">TRAGÉDIA</text>
+                        <text x="32" y="113">ISOLAM.</text>
+                        <text x="48" y="54">PARANOIA</text>
+                      </g>
+                      <!-- Puck ativo -->
+                      <circle cx="155" cy="66" r="8" fill="var(--accent-mood)" stroke="#090b0d" stroke-width="2"/>
+                    </svg>
+                  </div>
+                  <button class="btn-combat">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>
+                    MODO COMBATE
+                  </button>
+                </div>
+                <span class="dim-tag">RODA 9 ZONAS</span>
+              </div>
+
+              <!-- MÓDULO: AMBIENTE, VARIANTE, ELEMENTOS E CAMADAS -->
+              <div class="module">
+                <div class="module-head">
+                  <span class="module-title">AMBIENTE & CAMADAS</span>
+                  <button class="sys-btn" style="height:28px;" id="btnOpenCatalogInFrame">TROCAR AMBIENTE ▸</button>
+                </div>
+
+                <div class="amb-top">
+                  <span class="amb-name">CARGUEIRO INDUSTRIAL</span>
+                  <span class="module-meta">NAVE • LOOP SEM EMENDA</span>
+                </div>
+
+                <div class="amb-controls-row">
+                  <div class="segmented" aria-label="Variante de estado da nave">
+                    <button class="seg-btn active">NORMAL</button>
+                    <button class="seg-btn">EMERGÊNCIA</button>
+                    <button class="seg-btn disabled">SEM ENERGIA</button>
+                  </div>
+                  <div class="intensity-box">
+                    <span>INTENS.</span>
+                    <div class="mini-slider" style="flex:1;"><div class="mini-slider-fill" style="width:65%;"></div></div>
+                    <span>65%</span>
+                  </div>
+                </div>
+
+                <div class="elements-row" aria-label="Até 5 elementos contextuais">
+                  <button class="elem-btn on">VAPOR</button>
+                  <button class="elem-btn">FAÍSCAS</button>
+                  <button class="elem-btn on">CASCO</button>
+                  <button class="elem-btn">PASSOS</button>
+                  <button class="elem-btn">DUTOS</button>
+                </div>
+
+                <div class="layers-grid" aria-label="Até 4 camadas livres">
+                  <div class="layer-slot">
+                    <span class="layer-pill">ON</span>
+                    <span>Estática Rádio</span>
+                    <div class="mini-slider" style="width:54px;"><div class="mini-slider-fill" style="width:40%;"></div></div>
+                  </div>
+                  <div class="layer-slot">
+                    <span class="layer-pill" style="border-color:var(--border);color:var(--text-dim);">OFF</span>
+                    <span>Ping Sonar</span>
+                    <div class="mini-slider" style="width:54px;"><div class="mini-slider-fill" style="width:30%;"></div></div>
+                  </div>
+                  <div class="layer-slot empty">+ ADICIONAR CAMADA (SLOT 3)</div>
+                  <div class="layer-slot empty">+ ADICIONAR CAMADA (SLOT 4)</div>
+                </div>
+                <span class="dim-tag">5 ELEMENTOS + 4 CAMADAS</span>
+              </div>
+            </div>
+
+            <!-- BLOCO INFERIOR: SONS ÚNICOS (SFX) + STINGER -->
+            <div class="module sfx-module">
+              <div class="sfx-head-row">
+                <span class="module-title">SONS ÚNICOS (SFX)</span>
+                <div class="sfx-chips">
+                  <button class="chip active">TODOS</button>
+                  <button class="chip">★ FAV</button>
+                  <button class="chip">NAVE</button>
+                  <button class="chip">ALERTA</button>
+                  <button class="chip">CRIATURA</button>
+                  <button class="chip">HUMANO</button>
+                  <input class="sfx-search" type="text" placeholder="Buscar SFX..." readonly />
+                </div>
+              </div>
+
+              <div class="sfx-grid" id="sfxGrid">
+                <!-- Preenchido via JS com 12 a 18 pads conforme viewport/estado -->
+              </div>
+
+              <div class="stinger-row">
+                <button class="btn-stinger">
+                  <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  STINGER DE TENSÃO — SUB-DROP METÁLICO
+                </button>
+                <span class="module-meta">ÚLTIMO: SELAGEM AIRLOCK</span>
+              </div>
+              <span class="dim-tag">META ≥ 12 SFX SEM SCROLL</span>
+            </div>
+          </section>
+
+          <!-- PAINEL LATERAL DO WARDEN (RECOLHÍVEL) -->
+          <aside class="warden-panel" id="wardenPanel">
+            <div class="warden-collapsed-rail">
+              <button class="sys-btn" style="width:30px;padding:0;justify-content:center;" id="btnExpandWarden">◂</button>
+              <span class="rail-label">PAINEL DO WARDEN</span>
+            </div>
+
+            <div class="warden-expanded-content" style="display:flex;flex-direction:column;gap:8px;height:100%;">
+              <div class="module-head">
+                <span class="module-title">APOIO DO WARDEN</span>
+                <span class="module-meta" style="color:var(--accent-ok);">● SALVO</span>
+              </div>
+
+              <div class="warden-tabs">
+                <button class="w-tab active">CENA</button>
+                <button class="w-tab">TRIPULAÇÃO</button>
+                <button class="w-tab">BESTIÁRIO</button>
+              </div>
+
+              <div class="w-field">
+                <span class="w-label">OBJETIVO DA CENA</span>
+                <div class="w-input">Restaurar energia auxiliar do setor B antes da despressurização.</div>
+              </div>
+
+              <div class="w-field">
+                <span class="w-label">AMEAÇA / CLOCK</span>
+                <div class="w-input">Ruídos no forro // 3 turnos até falha de contenção</div>
+              </div>
+
+              <div class="w-field" style="flex:1;display:flex;flex-direction:column;">
+                <span class="w-label"><span>NOTAS DA SESSÃO</span><span>AUTOSAVE ≤ 2s</span></span>
+                <div class="w-input" style="flex:1;line-height:1.5;color:var(--text-dim);">
+                  - Terminal da doca tem log parcial de carga biológica.<br/>
+                  - Luzes de emergência piscam abaixo de 15m.<br/>
+                  - Teste de Sanity ao abrir antepara selada.
+                </div>
+              </div>
+
+              <div class="crew-mini">
+                <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;">
+                  <strong>PREVIEW TRIPULAÇÃO: VANCE</strong>
+                  <span style="color:var(--accent-mood);">MARINE</span>
+                </div>
+                <div class="crew-stats">
+                  <div class="crew-stat-cell">18 / 18</div>
+                  <div class="crew-stat-cell">0 / 2</div>
+                  <div class="crew-stat-cell">3 / 2</div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- DRAWER DEMONSTRATIVO: CATÁLOGO DE AMBIENTES (T2) -->
+        <div class="demo-drawer" id="demoDrawer">
+          <div class="module-head">
+            <span class="module-title">T2 // CATÁLOGO DE AMBIENTES (DRAWER)</span>
+            <button class="sys-btn" style="height:28px;" id="closeDrawer">FECHAR ×</button>
+          </div>
+          <span class="module-meta">Note que a Topbar e o PANIC MUTE continuam 100% livres acima.</span>
+          <div class="sfx-chips">
+            <button class="chip active">NAVE</button>
+            <button class="chip">ESTAÇÃO</button>
+            <button class="chip">SUPERFÍCIE</button>
+            <button class="chip">★ FAV</button>
+          </div>
+          <div class="layer-slot" style="height:48px;border-color:var(--accent-primary);">
+            <strong>CARGUEIRO INDUSTRIAL</strong>
+            <span class="module-meta">NORM / EMERG</span>
+          </div>
+          <div class="layer-slot" style="height:48px;">
+            <strong>ESTAÇÃO ORBITAL FRIA</strong>
+            <span class="module-meta">NORM / EMERG / OFF</span>
+          </div>
+          <div class="layer-slot" style="height:48px;">
+            <strong>SUPERFÍCIE HOSTIL (TEMPESTADE)</strong>
+            <span class="module-meta">NORM</span>
+          </div>
+        </div>
+
+        <!-- POPOVER DEMONSTRATIVO: MIXER DE CANAIS (T1a) -->
+        <div class="demo-mixer" id="demoMixer">
+          <div class="module-head">
+            <span class="module-title">T1a // MIXER DE CANAIS</span>
+            <button class="sys-btn" style="height:24px;" id="closeMixer">×</button>
+          </div>
+          <div class="layer-slot"><span>MÚSICA</span><div class="mini-slider" style="width:110px;"><div class="mini-slider-fill" style="width:70%;"></div></div><span>70%</span></div>
+          <div class="layer-slot"><span>AMBIENTE</span><div class="mini-slider" style="width:110px;"><div class="mini-slider-fill" style="width:65%;"></div></div><span>65%</span></div>
+          <div class="layer-slot"><span>SFX</span><div class="mini-slider" style="width:110px;"><div class="mini-slider-fill" style="width:85%;"></div></div><span>85%</span></div>
+          <div class="layer-slot" style="border-color:var(--accent-primary);"><strong>MASTER</strong><div class="mini-slider" style="width:110px;"><div class="mini-slider-fill" style="width:72%;"></div></div><strong>72%</strong></div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Lista de SFX de demonstração para validar densidade da grade sem scroll.
+     */
+    const SFX_ITEMS = [
+      { cat: "NAVE", name: "Selagem Airlock", fav: true },
+      { cat: "NAVE", name: "Curto / Faísca", fav: false },
+      { cat: "NAVE", name: "Impacto no Casco", fav: true },
+      { cat: "ALERTA", name: "Alarme Proximidade", fav: true },
+      { cat: "ALERTA", name: "Disparo Pulso", fav: false },
+      { cat: "ALERTA", name: "Falha Contenção", fav: false },
+      { cat: "CRIATURA", name: "Sussurro no Duto", fav: true },
+      { cat: "CRIATURA", name: "Grito Biomecânico", fav: false },
+      { cat: "HUMANO", name: "Respiração Traje", fav: false },
+      { cat: "HUMANO", name: "Passos Metálicos", fav: false },
+      { cat: "NAVE", name: "Porta Hidráulica", fav: true },
+      { cat: "ALERTA", name: "Despressurização", fav: false },
+      { cat: "CRIATURA", name: "Arranhão Antepara", fav: false },
+      { cat: "NAVE", name: "Terminal Boot", fav: false },
+      { cat: "HUMANO", name: "Estática Comms", fav: false },
+      { cat: "ALERTA", name: "Sirene Reator", fav: false },
+      { cat: "CRIATURA", name: "Batimento Cardíaco", fav: false },
+      { cat: "NAVE", name: "Válvula de Vapor", fav: false }
+    ];
+
+    /**
+     * Estado atual da prancha de revisão de wireframes.
+     */
+    const boardState = {
+      vp: "1366",
+      warden: "open",
+      skin: "wireframe"
+    };
+
+    const frame = document.getElementById("cockpitFrame");
+    const scaleHost = document.getElementById("scaleHost");
+    const soundManager = document.getElementById("soundManager");
+    const sfxGrid = document.getElementById("sfxGrid");
+    const scrollAudit = document.getElementById("scrollAudit");
+    const sfxCountMeta = document.getElementById("sfxCountMeta");
+    const scaleMeta = document.getElementById("scaleMeta");
+    const vpMeta = document.getElementById("vpMeta");
+
+    /**
+     * Renderiza a grade de SFX ajustando a quantidade visível conforme viewport
+     * e estado do painel do Warden (mínimo 12 em 1366×768 aberto).
+     */
+    function renderSfxGrid() {
+      let count = 12;
+      if (boardState.vp === "1366" && boardState.warden === "collapsed") count = 15;
+      if (boardState.vp === "1920" && boardState.warden === "open") count = 15;
+      if (boardState.vp === "1920" && boardState.warden === "collapsed") count = 18;
+
+      sfxGrid.innerHTML = "";
+      SFX_ITEMS.slice(0, count).forEach((item, idx) => {
+        const pad = document.createElement("div");
+        pad.className = "sfx-pad";
+        pad.innerHTML = `
+          <div class="sfx-pad-top">
+            <span>${item.fav ? "★ " : ""}${item.cat}</span>
+            <span class="kbd-slot" title="Espaço reservado para atalho Fase 2">F${idx + 1 <= 12 ? idx + 1 : "·"}</span>
+          </div>
+          <div class="sfx-pad-name">${item.name}</div>
+        `;
+        sfxGrid.appendChild(pad);
+      });
+      sfxCountMeta.textContent = `SFX visíveis sem scroll: ${count}`;
+    }
+
+    /**
+     * Aplica as dimensões reais do viewport selecionado, recalcula escala
+     * para caber na tela do revisor e audita se há overflow no Sound Manager.
+     */
+    function applyBoardState() {
+      const is1920 = boardState.vp === "1920";
+      const targetW = is1920 ? 1920 : 1366;
+      const targetH = is1920 ? 992 : 680;
+
+      frame.style.width = `${targetW}px`;
+      frame.style.height = `${targetH}px`;
+      frame.classList.toggle("is-1920", is1920);
+      frame.classList.toggle("warden-collapsed", boardState.warden === "collapsed");
+      document.body.setAttribute("data-skin", boardState.skin);
+
+      renderSfxGrid();
+
+      // Escala proporcional para caber confortavelmente na tela do navegador do revisor
+      const availW = window.innerWidth - 40;
+      const scale = Math.min(1, availW / targetW);
+      scaleHost.style.transform = `scale(${scale})`;
+      scaleHost.style.height = `${targetH * scale}px`;
+      scaleMeta.textContent = `Escala da prancha: ${Math.round(scale * 100)}%`;
+      vpMeta.children[0].textContent = is1920
+        ? "Resolução alvo: 1920×1080 (viewport útil Chrome/Edge: 1920×992)"
+        : "Resolução alvo: 1366×768 (viewport útil Chrome/Edge: 1366×680)";
+
+      // Auditoria real de overflow na área do Sound Manager
+      requestAnimationFrame(() => {
+        const overflowY = soundManager.scrollHeight - soundManager.clientHeight;
+        if (overflowY <= 1) {
+          scrollAudit.className = "audit-badge";
+          scrollAudit.textContent = `OK: ZERO SCROLL NO SOUND MANAGER (${soundManager.clientHeight}px)`;
+        } else {
+          scrollAudit.className = "audit-badge fail";
+          scrollAudit.textContent = `ALERTA: OVERFLOW +${overflowY}px`;
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-vp]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-vp]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        boardState.vp = btn.dataset.vp;
+        applyBoardState();
+      });
+    });
+
+    document.querySelectorAll("[data-warden]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-warden]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        boardState.warden = btn.dataset.warden;
+        applyBoardState();
+      });
+    });
+
+    document.querySelectorAll("[data-skin-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-skin-btn]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        boardState.skin = btn.dataset.skinBtn;
+        applyBoardState();
+      });
+    });
+
+    const demoDrawer = document.getElementById("demoDrawer");
+    const demoMixer = document.getElementById("demoMixer");
+
+    /** Alterna visibilidade do Drawer de Ambientes demonstrativo. */
+    function toggleDrawer() { demoDrawer.classList.toggle("open"); }
+    /** Alterna visibilidade do Popover de Mixer demonstrativo. */
+    function toggleMixer() { demoMixer.classList.toggle("open"); }
+
+    document.getElementById("toggleDrawer").addEventListener("click", toggleDrawer);
+    document.getElementById("btnOpenCatalogInFrame").addEventListener("click", toggleDrawer);
+    document.getElementById("closeDrawer").addEventListener("click", toggleDrawer);
+
+    document.getElementById("toggleMixer").addEventListener("click", toggleMixer);
+    document.getElementById("btnMixerInFrame").addEventListener("click", toggleMixer);
+    document.getElementById("closeMixer").addEventListener("click", toggleMixer);
+
+    document.getElementById("btnToggleWardenInFrame").addEventListener("click", () => {
+      boardState.warden = boardState.warden === "open" ? "collapsed" : "open";
+      document.querySelectorAll("[data-warden]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.warden === boardState.warden);
+      });
+      applyBoardState();
+    });
+    document.getElementById("btnExpandWarden").addEventListener("click", () => {
+      boardState.warden = "open";
+      document.querySelectorAll("[data-warden]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.warden === "open");
+      });
+      applyBoardState();
+    });
+
+    window.addEventListener("resize", applyBoardState);
+    applyBoardState();
+  </script>
+</body>
+</html>

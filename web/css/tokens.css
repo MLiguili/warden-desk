@@ -1,0 +1,33 @@
+/* Design System v0 — Tokens base alinhados ao mockup warden-sound-cockpit.html (ADR-007) */
+:root {
+  --bg-void: #090b0d;
+  --bg-panel: #101418;
+  --bg-card: #161b20;
+  --bg-card-hover: #1d242b;
+  --border: #2a333d;
+  --border-bright: #465566;
+  --text-main: #e6edf3;
+  --text-dim: #8b98a5;
+  --text-muted: #5c6875;
+
+  --accent-amber: #f59e0b;
+  --accent-amber-dim: rgba(245, 158, 11, 0.14);
+  --accent-cyan: #22d3ee;
+  --accent-cyan-dim: rgba(34, 211, 238, 0.12);
+  --accent-red: #ef4444;
+  --accent-red-dim: rgba(239, 68, 68, 0.16);
+  --accent-green: #10b981;
+
+  /* Acento dinâmico controlado por body[data-mood] / body[data-combat="true"] (DP7) */
+  --accent-mood: var(--accent-amber);
+  --accent-mood-dim: var(--accent-amber-dim);
+  --mood-transition: 500ms ease;
+
+  --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body[data-combat="true"] {
+  --accent-mood: var(--accent-red);
+  --accent-mood-dim: var(--accent-red-dim);
+}

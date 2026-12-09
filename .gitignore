@@ -1,0 +1,28 @@
+# Ambientes Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Configuração local e banco SQLite
+.env
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Arquivos de áudio e vídeos de referência grandes ficam fora do Git (PRD §1 e §6)
+audio-library/
+spikes/audio-spike/fixtures/
+*.ogg
+*.opus
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.mp4
+
+# OS / IDE
+.DS_Store
+Thumbs.db

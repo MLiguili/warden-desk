@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WARDEN DESK // Cockpit Mothership (Protótipo E7)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Jost:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../tokens.css" />
+  <style>
+    /* =========================================================================
+       BASE & BROWSER SURFACES
+       ========================================================================= */
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--accent-mood);
+      color: var(--text-inverse);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-white);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-void); }
+    ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: var(--radius-pill); }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--sans);
+      font-size: var(--fs-base);
+      line-height: var(--lh-base);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      transition: background-color var(--dur-mood) var(--ease-out);
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--mono); }
+
+    svg.ico {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       1. TOPBAR GLOBAL (44px)
+       ========================================================================= */
+    .topbar {
+      position: relative;
+      height: 44px;
+      min-height: 44px;
+      background: var(--bg-panel);
+      border-bottom: var(--bw-thin) solid var(--border);
+      padding: 0 var(--sp-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      z-index: var(--z-topbar);
+      transition: border-color var(--dur-base) var(--ease-out);
+    }
+
+    body[data-panic="true"] .topbar {
+      border-top: 3px solid var(--accent-red);
+      border-bottom-color: var(--accent-red);
+    }
+
+    /* Barra fina de carregamento (Estado 2) */
+    .loading-strip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: transparent;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .loading-strip-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-mood);
+      transition: width 220ms linear, opacity 240ms var(--ease-out);
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+
+    .brand-pill {
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--accent-white);
+      color: var(--text-inverse);
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      user-select: none;
+    }
+
+    .campaign-tag {
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      color: var(--text-dim);
+      padding-left: 4px;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       BOTÕES PÍLULA (DNA MOTHERSHIP COMPANION)
+       ========================================================================= */
+    .btn {
+      height: var(--hit-min);
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-bright);
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .btn--primary {
+      background: var(--accent-white);
+      color: var(--text-inverse);
+      border-color: var(--accent-white);
+    }
+    .btn--primary:hover {
+      background: #e5e7eb;
+      border-color: #e5e7eb;
+    }
+
+    .btn--active-green {
+      border-color: var(--accent-green);
+      background: var(--accent-green-dim);
+      color: #86efac;
+    }
+
+    .btn--active-amber {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-dim);
+      color: #fde68a;
+    }
+
+    .btn--panic {
+      border: var(--bw-strong) solid var(--accent-red);
+      background: var(--accent-red-dim);
+      color: var(--accent-red-text);
+      padding: 0 14px;
+      margin-left: 4px;
+    }
+    .btn--panic:hover {
+      background: rgba(255, 51, 68, 0.32);
+    }
+    body[data-panic="true"] .btn--panic {
+      background: var(--accent-red);
+      color: var(--accent-white);
+      box-shadow: 0 0 0 2px rgba(255, 51, 68, 0.35);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-amber);
+      color: var(--text-inverse);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .master-control {
+      height: var(--hit-min);
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--border-bright);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: var(--accent-white);
+      border: 2px solid var(--bg-void);
+    }
+
+    /* =========================================================================
+       2. BARRA DE PRESETS DE CENA (38px)
+       ========================================================================= */
+    .presets-bar {
+      height: 38px;
+      min-height: 38px;
+      background: var(--bg-void);
+      border-bottom: var(--bw-thin) solid var(--border);
+      padding: 0 var(--sp-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      z-index: var(--z-presets);
+    }
+
+    .presets-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .preset-tab {
+      height: var(--hit-min);
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color var(--dur-mood) var(--ease-out), color var(--dur-fast), background-color var(--dur-fast);
+    }
+    .preset-tab:hover {
+      border-color: var(--border-bright);
+      color: var(--text-main);
+    }
+    .preset-tab.is-active {
+      border-color: var(--accent-mood);
+      background: var(--accent-mood-dim);
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .dirty-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      display: none;
+    }
+    .preset-tab.is-dirty .dirty-indicator { display: inline-block; }
+
+    .presets-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================================
+       FAIXA DE STATUS GLOBAL (Áudio Bloqueado / Recuperação / Panic)
+       ========================================================================= */
+    .system-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      padding: 6px var(--sp-3);
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      border-bottom: var(--bw-strong) solid var(--border-strong);
+      background: var(--bg-card);
+    }
+    .system-banner.is-visible { display: flex; }
+    .system-banner--panic {
+      background: var(--accent-red);
+      border-bottom-color: var(--accent-white);
+      color: var(--accent-white);
+      font-weight: 700;
+    }
+    .system-banner--recovery {
+      background: var(--accent-amber-dim);
+      border-bottom-color: var(--accent-amber);
+      color: #fde68a;
+    }
+
+    /* =========================================================================
+       3. WORKSPACE PRINCIPAL (SOUND MANAGER + PAINEL WARDEN RECOLHÍVEL)
+       ========================================================================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sound-manager {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      padding: var(--sp-2) 10px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      overflow: hidden;
+      transition: opacity var(--dur-base);
+    }
+
+    body[data-audio="locked"] .sound-manager,
+    body[data-audio="paused"] .sound-manager {
+      opacity: 0.72;
+    }
+
+    .sm-top-row {
+      display: grid;
+      grid-template-columns: 292px 1fr;
+      gap: var(--sp-2);
+      flex: 0 0 auto;
+    }
+
+    @media (min-width: 1680px) {
+      .sm-top-row {
+        grid-template-columns: 364px 1fr;
+        gap: var(--sp-3);
+      }
+    }
+
+    /* Módulo base estilo Mothership Companion Dark */
+    .module {
+      background: var(--bg-panel);
+      border: var(--bw-strong) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      position: relative;
+      transition: border-color var(--dur-mood) var(--ease-out);
+    }
+
+    .module--mood {
+      border-color: var(--accent-mood);
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: var(--bw-thin) solid var(--border);
+    }
+
+    .module-title {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .module-meta {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    /* =========================================================================
+       MÓDULO A: RODA DE MOOD (E4) + MODO COMBATE
+       ========================================================================= */
+    .mood-readout {
+      position: relative;
+      background: var(--bg-void);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .mood-zone-title {
+      font-family: var(--display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-mood);
+      transition: color var(--dur-mood) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .mood-track-label {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .xfade-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--accent-mood);
+      opacity: 0;
+      transition: opacity 200ms;
+    }
+    .xfade-bar.is-running { opacity: 1; }
+
+    .wheel-stage {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      margin: 0 auto;
+      user-select: none;
+      touch-action: none;
+    }
+
+    @media (min-width: 1680px) {
+      .wheel-stage {
+        width: 256px;
+        height: 256px;
+      }
+    }
+
+    .wheel-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .wheel-sector {
+      fill: transparent;
+      stroke: var(--border);
+      stroke-width: 1;
+      transition: fill 200ms, stroke 200ms;
+    }
+    .wheel-sector.is-pending {
+      stroke-dasharray: 4 3;
+      stroke-width: 1.8;
+    }
+    .wheel-sector.is-active {
+      stroke-width: 2;
+    }
+
+    .wheel-label {
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 700;
+      fill: var(--text-dim);
+      text-anchor: middle;
+      pointer-events: none;
+      user-select: none;
+    }
+    .wheel-label.is-empty { opacity: 0.42; }
+    .wheel-label.is-active { fill: #ffffff; }
+
+    /* Overlay de trava no Modo Combate */
+    .combat-lock-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(14, 0, 3, 0.80);
+      border: 2px solid var(--accent-red);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+      padding: 12px;
+      pointer-events: all;
+    }
+    body[data-combat="true"] .combat-lock-overlay { display: flex; }
+
+    .combat-lock-title {
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-red);
+    }
+    .combat-lock-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .btn--combat {
+      width: 100%;
+      height: 34px;
+      border: var(--bw-strong) solid var(--accent-red);
+      background: var(--accent-red-dim);
+      color: var(--accent-red-text);
+    }
+    body[data-combat="true"] .btn--combat {
+      background: var(--accent-red);
+      color: var(--accent-white);
+    }
+
+    /* =========================================================================
+       MÓDULO B: AMBIENTE, VARIANTE, 5 ELEMENTOS E 4 CAMADAS
+       ========================================================================= */
+    .amb-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .amb-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .amb-name {
+      font-family: var(--display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .amb-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    /* Segmented control de variante da nave */
+    .segmented {
+      display: inline-flex;
+      border: 1.5px solid var(--border-bright);
+      border-radius: var(--radius-pill);
+      background: var(--bg-void);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      height: var(--hit-min);
+      padding: 0 12px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.is-active {
+      background: var(--accent-white);
+      color: var(--text-inverse);
+    }
+    .seg-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .intensity-pill {
+      flex: 1;
+      height: var(--hit-min);
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+    }
+    .intensity-pill input[type="range"] { flex: 1; min-width: 60px; }
+
+    /* 5 Elementos contextuais */
+    .elements-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .elem-btn {
+      height: 38px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all var(--dur-fast);
+    }
+    .elem-btn:hover { border-color: var(--border-bright); color: var(--text-main); }
+    .elem-btn.is-on {
+      border-color: var(--accent-mood);
+      background: var(--accent-mood-dim);
+      color: var(--text-main);
+    }
+
+    /* 4 Slots de Camadas livres */
+    .layers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .layer-slot {
+      height: 38px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+    }
+    .layer-slot.is-empty {
+      border-style: dashed;
+      background: transparent;
+      color: var(--text-dim);
+      justify-content: center;
+      cursor: pointer;
+    }
+    .layer-slot.is-empty:hover {
+      border-color: var(--accent-white);
+      color: var(--text-main);
+    }
+
+    .layer-toggle {
+      height: 24px;
+      padding: 0 7px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-bright);
+      background: var(--bg-void);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .layer-toggle.is-on {
+      border-color: var(--accent-green);
+      background: var(--accent-green-dim);
+      color: #86efac;
+    }
+
+    .layer-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .layer-remove {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .layer-remove:hover { color: var(--accent-red); }
+
+    /* =========================================================================
+       MÓDULO C: SONS ÚNICOS (SFX — ≥ 12 SEM SCROLL EM 1366x768) + STINGER
+       ========================================================================= */
+    .module--sfx {
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .sfx-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: var(--bw-thin) solid var(--border);
+    }
+
+    .chips-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+
+    .chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip:hover { border-color: var(--border-bright); color: var(--text-main); }
+    .chip.is-active {
+      background: var(--accent-white);
+      color: var(--text-inverse);
+      border-color: var(--accent-white);
+      font-weight: 700;
+    }
+
+    .search-input {
+      height: 28px;
+      width: 152px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--bg-void);
+      color: var(--text-main);
+      padding: 0 12px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+    }
+    .search-input:focus { border-color: var(--accent-white); outline: none; }
+
+    .sfx-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: minmax(42px, 1fr);
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    body.warden-collapsed .sfx-grid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    @media (min-width: 1680px) {
+      .sfx-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      body.warden-collapsed .sfx-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    .sfx-pad {
+      position: relative;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px 8px;
+      text-align: left;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color var(--dur-fast), background-color var(--dur-fast), transform 80ms;
+    }
+    .sfx-pad:hover {
+      border-color: var(--accent-mood);
+      background: var(--bg-card-hover);
+    }
+    .sfx-pad:active, .sfx-pad.is-triggered {
+      border-color: var(--accent-white);
+      background: var(--accent-mood-dim);
+      transform: scale(0.985);
+    }
+
+    .sfx-pad-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .sfx-pad-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .fav-star {
+      background: none;
+      border: none;
+      padding: 0 2px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .fav-star.is-fav { color: var(--accent-amber); }
+
+    .kbd-hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 0 4px;
+      border-radius: 4px;
+      border: 1px dashed var(--border);
+      color: var(--text-dim);
+    }
+
+    .sfx-pad-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stinger-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: var(--bw-thin) solid var(--border);
+    }
+
+    .btn--stinger {
+      flex: 1;
+      height: 36px;
+      background: var(--accent-white);
+      color: var(--text-inverse);
+      border: var(--bw-strong) solid var(--accent-white);
+      font-size: 13px;
+    }
+    .btn--stinger:hover {
+      background: #e5e7eb;
+      border-color: #e5e7eb;
+      color: var(--text-inverse);
+    }
+    .btn--stinger.is-triggered {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+      color: var(--accent-white);
+    }
+
+    /* =========================================================================
+       PAINEL LATERAL DO WARDEN (RECOLHÍVEL — 3 ABAS)
+       ========================================================================= */
+    .warden-panel {
+      width: 344px;
+      min-width: 344px;
+      background: var(--bg-panel);
+      border-left: var(--bw-strong) solid var(--border);
+      padding: var(--sp-2) 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+      transition: width var(--dur-base) var(--ease-out), min-width var(--dur-base) var(--ease-out);
+    }
+
+    @media (min-width: 1680px) {
+      .warden-panel { width: 420px; min-width: 420px; }
+    }
+
+    body.warden-collapsed .warden-panel {
+      width: 40px;
+      min-width: 40px;
+      padding: var(--sp-2) 4px;
+      align-items: center;
+    }
+
+    .warden-collapsed-rail { display: none; }
+    body.warden-collapsed .warden-expanded { display: none; }
+    body.warden-collapsed .warden-collapsed-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .rail-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .warden-expanded {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .autosave-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-green);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .autosave-badge.is-saving { color: var(--accent-amber); }
+
+    .warden-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .w-tab {
+      height: var(--hit-min);
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--bg-void);
+      color: var(--text-dim);
+      font-family: var(--display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .w-tab.is-active {
+      background: var(--accent-white);
+      color: var(--text-inverse);
+      border-color: var(--accent-white);
+    }
+
+    .w-pane {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .w-pane.is-active { display: flex; }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .field-input, .field-textarea {
+      width: 100%;
+      background: var(--bg-void);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 7px 10px;
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .field-textarea { resize: none; flex: 1; min-height: 140px; }
+    .field-input:focus, .field-textarea:focus { border-color: var(--accent-white); outline: none; }
+
+    /* CARDS DE TRIPULAÇÃO — CÁPSULAS MOTHERSHIP COMPANION (referencias.mp4) */
+    .crew-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .crew-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .crew-name {
+      font-family: var(--display);
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .crew-class {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-bright);
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .status-report-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stat-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .stat-unit-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+    .stat-capsule {
+      width: 100%;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--accent-white);
+      background: var(--bg-void);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-capsule--stress {
+      border-color: var(--accent-amber);
+      color: #fde68a;
+    }
+    .stat-steppers {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .stepper-btn {
+      flex: 1;
+      height: var(--hit-min);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-bright);
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stepper-btn:hover { border-color: var(--accent-white); background: var(--bg-card-hover); }
+
+    .cond-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .cond-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-void);
+      border: 1px solid var(--accent-red);
+      color: var(--accent-red-text);
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .cond-pill button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      padding: 0;
+      font-size: 12px;
+    }
+
+    .panic-result-input {
+      width: 100%;
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      padding: 5px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    /* BESTIÁRIO */
+    .bestiary-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bestiary-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+    .stat-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-bright);
+      background: var(--bg-void);
+      color: var(--text-main);
+    }
+
+    /* =========================================================================
+       DRAWERS, POPOVERS, MODAIS & TOASTS
+       ========================================================================= */
+    .drawer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 440px;
+      max-width: 90vw;
+      background: var(--bg-panel);
+      border-right: var(--bw-strong) solid var(--accent-white);
+      padding: var(--sp-4);
+      z-index: var(--z-drawer);
+      display: none;
+      flex-direction: column;
+      gap: var(--sp-3);
+      box-shadow: var(--shadow-overlay);
+    }
+    .drawer.is-open { display: flex; }
+
+    .amb-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .amb-option {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+    }
+    .amb-option:hover { border-color: var(--accent-white); }
+    .amb-option.is-selected {
+      border-color: var(--accent-mood);
+      background: var(--accent-mood-dim);
+    }
+
+    .popover {
+      position: fixed;
+      top: 48px;
+      right: 170px;
+      width: 296px;
+      background: var(--bg-panel);
+      border: var(--bw-strong) solid var(--accent-white);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-3);
+      z-index: var(--z-popover);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-overlay);
+    }
+    .popover.is-open { display: flex; }
+
+    .mixer-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 36px;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: var(--z-modal);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-4);
+    }
+    .modal-backdrop.is-open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: 84vh;
+      background: var(--bg-panel);
+      border: var(--bw-strong) solid var(--accent-white);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+      overflow-y: auto;
+      box-shadow: var(--shadow-overlay);
+    }
+    .modal-box--sm { max-width: 480px; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table th { color: var(--text-dim); text-transform: uppercase; font-size: 11px; }
+
+    .toast-stack {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: var(--z-toast);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 420px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: var(--bw-strong) solid var(--accent-white);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      box-shadow: var(--shadow-overlay);
+    }
+    .toast--warn { border-color: var(--accent-amber); color: #fde68a; }
+    .toast--ok { border-color: var(--accent-green); color: #86efac; }
+  </style>
+</head>
+<body data-mood="mystery" data-combat="false" data-panic="false" data-audio="ready">
+
+  <!-- 1. TOPBAR GLOBAL -->
+  <header class="topbar" data-slot="topbar">
+    <div class="topbar-left">
+      <span class="brand-pill">WARDEN DESK</span>
+      <button class="btn btn--active-green" id="btnSessionState" data-action="session-unlock">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="sessionStateLabel" data-slot="session-status-label">ÁUDIO ATIVO</span>
+      </button>
+      <span class="campaign-tag" data-slot="campaign-name">USCSS NOSTROMO-IV</span>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn" id="btnQaStates" data-action="toggle-qa" title="Simulador de Estados do Catálogo E6">
+        ESTADOS (QA) ▾
+      </button>
+      <button class="btn" id="btnMixer" data-action="toggle-mixer">
+        <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        MIXER
+      </button>
+      <div class="master-control">
+        <span>MST</span>
+        <input type="range" id="masterSlider" data-action="master-volume" min="0" max="100" value="72" style="width:74px;" aria-label="Volume Master" />
+        <span class="tabular" id="masterVal" data-slot="master-volume-label">72%</span>
+      </div>
+      <button class="btn" id="btnPause" data-action="toggle-pause">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <span id="pauseLabel" data-slot="pause-label">PAUSA</span>
+      </button>
+      <button class="btn" id="btnLibrary" data-action="open-library">
+        BIBLIOTECA
+        <span class="badge-count" id="libAlertBadge" data-slot="library-alert-badge" style="display:none;">2</span>
+      </button>
+      <button class="btn" id="btnConfig" data-action="open-config" aria-label="Configurações">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="btn btn--panic" id="btnPanic" data-action="toggle-panic">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <span id="panicLabel" data-slot="panic-label">PANIC MUTE</span>
+      </button>
+    </div>
+
+    <div class="loading-strip">
+      <div class="loading-strip-fill" id="loadingStripFill" data-slot="loading-progress"></div>
+    </div>
+  </header>
+
+  <!-- FAIXA CONDICIONAL DE STATUS (Áudio Bloqueado / Recuperação / Panic) -->
+  <div class="system-banner" id="systemBanner" data-slot="system-banner">
+    <span id="systemBannerText" data-slot="system-banner-text"></span>
+    <button class="btn btn--primary" id="systemBannerAction" data-action="banner-primary" style="height:28px;">AÇÃO</button>
+  </div>
+
+  <!-- 2. BARRA DE PRESETS DE CENA -->
+  <nav class="presets-bar" aria-label="Presets de Cena">
+    <div class="presets-tabs" id="presetsTabs" data-slot="presets-tabs"></div>
+    <div class="presets-right">
+      <button class="btn" id="btnUpdatePreset" data-action="update-preset" style="height:28px;display:none;">ATUALIZAR PRESET</button>
+      <button class="btn" id="btnNewPreset" data-action="create-preset" style="height:28px;">+ PRESET</button>
+      <button class="btn" id="btnToggleWarden" data-action="toggle-warden" style="height:28px;">WARDEN ▸</button>
+    </div>
+  </nav>
+
+  <!-- 3. WORKSPACE -->
+  <main class="workspace">
+    <!-- ÁREA PRINCIPAL: SOUND MANAGER -->
+    <section class="sound-manager" aria-label="Sound Manager">
+      <div class="sm-top-row">
+        <!-- MÓDULO A: RODA DE MOOD -->
+        <div class="module module--mood">
+          <div class="module-header">
+            <h2 class="module-title">RODA DE MOOD</h2>
+            <span class="module-meta tabular" id="xfadeMeta" data-slot="crossfade-meta">XFADE 3.0s</span>
+          </div>
+
+          <div class="mood-readout">
+            <span class="mood-zone-title" id="moodZoneTitle" data-slot="mood-zone-title">MISTÉRIO</span>
+            <span class="mood-track-label" id="moodTrackLabel" data-slot="mood-track-title">cold_telemetry_02.ogg</span>
+            <div class="xfade-bar" id="xfadeBar" data-slot="crossfade-bar"></div>
+          </div>
+
+          <div class="wheel-stage" id="wheelStage">
+            <svg class="wheel-svg" id="moodWheelSvg" data-slot="mood-wheel" viewBox="0 0 240 240" aria-label="Roda de Mood de 9 zonas"></svg>
+            <div class="combat-lock-overlay" id="combatOverlay">
+              <svg class="ico" style="width:22px;height:22px;color:var(--accent-red);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span class="combat-lock-title">COMBATE ATIVO</span>
+              <span class="combat-lock-sub" id="combatReturnHint" data-slot="combat-return-hint">Retorna a: Mistério</span>
+            </div>
+          </div>
+
+          <button class="btn btn--combat" id="btnCombat" data-action="toggle-combat">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>
+            <span id="combatBtnLabel" data-slot="combat-btn-label">MODO COMBATE</span>
+          </button>
+        </div>
+
+        <!-- MÓDULO B: AMBIENTE, VARIANTE, ELEMENTOS E CAMADAS -->
+        <div class="module">
+          <div class="module-header">
+            <h2 class="module-title">AMBIENTE &amp; CAMADAS</h2>
+            <button class="btn" id="btnOpenAmbCatalog" data-action="open-ambience-catalog" style="height:28px;">TROCAR AMBIENTE ▸</button>
+          </div>
+
+          <div class="amb-header-row">
+            <div class="amb-title-wrap">
+              <span class="amb-name" id="ambName" data-slot="ambience-name">CARGUEIRO INDUSTRIAL</span>
+              <span class="module-meta" id="ambCategory" data-slot="ambience-category">NAVE</span>
+            </div>
+            <span class="module-meta tabular" id="ambXfadeMeta" data-slot="ambience-status">LOOP SEM EMENDA</span>
+          </div>
+
+          <div class="amb-controls-row">
+            <div class="segmented" id="variantControl" data-slot="variant-control" role="group" aria-label="Variante de estado da nave">
+              <button class="seg-btn is-active" data-action="select-variant" data-variant="normal">NORMAL</button>
+              <button class="seg-btn" data-action="select-variant" data-variant="emergency">EMERGÊNCIA</button>
+              <button class="seg-btn" data-action="select-variant" data-variant="no_power">SEM ENERGIA</button>
+            </div>
+            <div class="intensity-pill">
+              <span>INTENS.</span>
+              <input type="range" id="intensitySlider" data-action="ambience-intensity" min="0" max="100" value="65" aria-label="Intensidade do Ambiente" />
+              <span class="tabular" id="intensityVal" data-slot="ambience-intensity-label">65%</span>
+            </div>
+          </div>
+
+          <div class="elements-grid" id="elementsGrid" data-slot="elements-grid" aria-label="Elementos contextuais"></div>
+          <div class="layers-grid" id="layersGrid" data-slot="layers-grid" aria-label="Camadas livres"></div>
+        </div>
+      </div>
+
+      <!-- MÓDULO C: SONS ÚNICOS (SFX) & STINGER -->
+      <div class="module module--sfx">
+        <div class="sfx-toolbar">
+          <h2 class="module-title">SONS ÚNICOS</h2>
+          <div class="chips-row" id="sfxChips" data-slot="sfx-chips">
+            <button class="chip is-active" data-action="filter-sfx" data-cat="all">TODOS</button>
+            <button class="chip" data-action="filter-sfx" data-cat="fav">★ FAV</button>
+            <button class="chip" data-action="filter-sfx" data-cat="nave">NAVE</button>
+            <button class="chip" data-action="filter-sfx" data-cat="alerta">ALERTA</button>
+            <button class="chip" data-action="filter-sfx" data-cat="criatura">CRIATURA</button>
+            <button class="chip" data-action="filter-sfx" data-cat="humano">HUMANO</button>
+          </div>
+          <input class="search-input" type="text" id="sfxSearch" data-action="sfx-search" placeholder="Buscar SFX..." />
+        </div>
+
+        <div class="sfx-grid" id="sfxGrid" data-slot="sfx-grid"></div>
+
+        <div class="stinger-bar">
+          <button class="btn btn--stinger" id="btnStinger" data-action="trigger-stinger">
+            <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            STINGER — SUB-DROP METÁLICO
+          </button>
+          <span class="module-meta" id="lastSfxLabel" data-slot="last-sfx">ÚLTIMO: —</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAINEL LATERAL DO WARDEN (RECOLHÍVEL) -->
+    <aside class="warden-panel" data-slot="warden-panel" aria-label="Painel do Warden">
+      <div class="warden-collapsed-rail">
+        <button class="btn" id="btnExpandWarden" data-action="toggle-warden" style="width:32px;padding:0;" title="Expandir Painel Warden">◂</button>
+        <span class="rail-title">PAINEL DO WARDEN</span>
+      </div>
+
+      <div class="warden-expanded">
+        <div class="module-header">
+          <h2 class="module-title">APOIO DO WARDEN</h2>
+          <span class="autosave-badge" id="autosaveBadge" data-slot="autosave-status">● SALVO</span>
+        </div>
+
+        <div class="warden-tabs">
+          <button class="w-tab is-active" data-action="warden-tab" data-wtab="scene">CENA</button>
+          <button class="w-tab" data-action="warden-tab" data-wtab="crew">TRIPULAÇÃO</button>
+          <button class="w-tab" data-action="warden-tab" data-wtab="bestiary">BESTIÁRIO</button>
+        </div>
+
+        <!-- ABA 1: CENA & HISTÓRIA -->
+        <div class="w-pane is-active" id="wpane-scene" data-slot="warden-pane-scene">
+          <div class="field-group">
+            <label class="field-label" for="sceneObjective">OBJETIVO DA CENA</label>
+            <input class="field-input" id="sceneObjective" data-action="scene-objective" type="text" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="sceneThreat">AMEAÇA / CLOCK</label>
+            <input class="field-input" id="sceneThreat" data-action="scene-threat" type="text" />
+          </div>
+          <div class="field-group" style="flex:1;">
+            <label class="field-label" for="sceneNotes">NOTAS DA SESSÃO (AUTOSAVE ≤ 2s)</label>
+            <textarea class="field-textarea" id="sceneNotes" data-action="scene-notes">- Terminal da doca tem registro parcial de carga biológica.
+- Luzes de emergência piscam quando o scanner passa de 15m.
+- Pedir teste de Sanity ao abrir a antepara do setor B.</textarea>
+          </div>
+        </div>
+
+        <!-- ABA 2: TRIPULAÇÃO (CÁPSULAS MOTHERSHIP SEM MODAL) -->
+        <div class="w-pane" id="wpane-crew" data-slot="crew-list"></div>
+
+        <!-- ABA 3: BESTIÁRIO -->
+        <div class="w-pane" id="wpane-bestiary" data-slot="warden-pane-bestiary">
+          <input class="search-input" type="text" id="bestiarySearch" data-action="bestiary-search" placeholder="Buscar criatura..." style="width:100%;" />
+          <div id="bestiaryList" data-slot="bestiary-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- DRAWER T2: CATÁLOGO DE AMBIENTES -->
+    <div class="drawer" id="ambCatalogDrawer" data-overlay="ambience_drawer" role="dialog" aria-label="Catálogo de Ambientes">
+      <div class="module-header">
+        <h2 class="module-title">CATÁLOGO DE AMBIENTES</h2>
+        <button class="btn" id="btnCloseAmbCatalog" data-action="close-overlay" style="height:28px;">FECHAR ×</button>
+      </div>
+      <div class="chips-row" id="ambCatChips" data-slot="ambience-cat-chips">
+        <button class="chip is-active" data-acat="all">TODOS</button>
+        <button class="chip" data-acat="Nave">NAVE</button>
+        <button class="chip" data-acat="Estação">ESTAÇÃO</button>
+        <button class="chip" data-acat="Superfície">SUPERFÍCIE</button>
+      </div>
+      <div class="amb-list" id="ambCatalogList" data-slot="ambience-catalog-list"></div>
+    </div>
+
+    <!-- DRAWER T3: SELETOR DE CAMADA -->
+    <div class="drawer" id="layerSelectorDrawer" data-overlay="layer_drawer" style="width:360px;" role="dialog" aria-label="Selecionar Camada">
+      <div class="module-header">
+        <h2 class="module-title">ADICIONAR CAMADA LIVRE</h2>
+        <button class="btn" id="btnCloseLayerDrawer" data-action="close-overlay" style="height:28px;">FECHAR ×</button>
+      </div>
+      <div class="amb-list" id="layerCatalogList" data-slot="layer-catalog-list"></div>
+    </div>
+  </main>
+
+  <!-- POPOVER T1a: MIXER DE CANAIS -->
+  <div class="popover" id="mixerPopover" data-overlay="mixer_popover" role="dialog" aria-label="Mixer de Canais">
+    <div class="module-header">
+      <h2 class="module-title">MIXER DE CANAIS</h2>
+      <button class="btn" id="btnCloseMixer" data-action="close-overlay" style="height:24px;padding:0 8px;">×</button>
+    </div>
+    <div class="mixer-row">
+      <span>MÚSICA</span>
+      <input type="range" id="volMusic" data-action="channel-volume" data-channel="music" min="0" max="100" value="70" />
+      <span class="tabular" id="valMusic">70%</span>
+    </div>
+    <div class="mixer-row">
+      <span>AMBIENTE</span>
+      <input type="range" id="volAmb" data-action="channel-volume" data-channel="ambience" min="0" max="100" value="65" />
+      <span class="tabular" id="valAmb">65%</span>
+    </div>
+    <div class="mixer-row">
+      <span>SFX</span>
+      <input type="range" id="volSfx" data-action="channel-volume" data-channel="sfx" min="0" max="100" value="85" />
+      <span class="tabular" id="valSfx">85%</span>
+    </div>
+  </div>
+
+  <!-- POPOVER QA: SIMULADOR DOS 11 ESTADOS (E6) -->
+  <div class="popover" id="qaPopover" style="right:420px;width:270px;" role="dialog" aria-label="Simulador de Estados QA">
+    <div class="module-header">
+      <h2 class="module-title">SIMULADOR E6 (QA)</h2>
+      <button class="btn" id="btnCloseQa" style="height:24px;padding:0 8px;">×</button>
+    </div>
+    <button class="btn" data-qa="ready">Normal (Áudio Ativo)</button>
+    <button class="btn" data-qa="locked">1. Áudio Bloqueado</button>
+    <button class="btn" data-qa="loading">2. Carregando (64%)</button>
+    <button class="btn" data-qa="asset_err">3. Asset Ausente</button>
+    <button class="btn" data-qa="recovery">10. Recuperando Sessão (F5)</button>
+  </div>
+
+  <!-- MODAL T6: BIBLIOTECA & CRÉDITOS -->
+  <div class="modal-backdrop" id="libraryModal" data-overlay="library_modal" role="dialog" aria-modal="true" aria-label="Biblioteca e Créditos">
+    <div class="modal-box">
+      <div class="module-header">
+        <h2 class="module-title">BIBLIOTECA DE ÁUDIO &amp; CRÉDITOS CC</h2>
+        <button class="btn" data-close-modal="libraryModal" style="height:28px;">FECHAR ×</button>
+      </div>
+      <table class="data-table" data-slot="library-table">
+        <thead>
+          <tr><th>ASSET</th><th>TIPO</th><th>STATUS</th><th>AUTOR / LICENÇA</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>cold_telemetry_02.ogg</td><td>Música (Mistério)</td><td style="color:var(--accent-green);">OK</td><td>Freesound / CC-BY 4.0</td></tr>
+          <tr><td>cargo_hull_loop.ogg</td><td>Ambiente (Nave)</td><td style="color:var(--accent-green);">OK</td><td>OpenGameArt / CC0</td></tr>
+          <tr><td>alarm_prox.ogg</td><td>SFX (Alerta)</td><td style="color:var(--accent-amber);">AUSENTE</td><td>Freesound / CC-BY 3.0</td></tr>
+          <tr><td>void_screech.ogg</td><td>SFX (Criatura)</td><td style="color:var(--accent-red);">CORROMPIDO</td><td>Pixabay / CC0</td></tr>
+        </tbody>
+      </table>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn" id="btnCopyCredits" data-action="copy-credits">COPIAR CRÉDITOS (MD)</button>
+        <button class="btn btn--primary" data-close-modal="libraryModal">CONCLUIR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL T7: CONFIGURAÇÕES -->
+  <div class="modal-backdrop" id="configModal" data-overlay="config_modal" role="dialog" aria-modal="true" aria-label="Configurações">
+    <div class="modal-box modal-box--sm">
+      <div class="module-header">
+        <h2 class="module-title">CONFIGURAÇÕES</h2>
+        <button class="btn" data-close-modal="configModal" style="height:28px;">FECHAR ×</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label">PASTA DA BIBLIOTECA DE ÁUDIO (FORA DO GIT)</label>
+        <input class="field-input mono" type="text" value="C:\Marcel\audio-library\mothership" readonly />
+      </div>
+      <div class="field-group">
+        <label class="field-label">CROSSFADE MÚSICA / AMBIENTE (2–4s)</label>
+        <input class="field-input mono" type="text" value="3.0 segundos" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">DUCKING DO STINGER</label>
+        <input class="field-input mono" type="text" value="Ativo (−6 dB por 2.0 s)" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn--primary" data-close-modal="configModal">SALVAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO: ATUALIZAR PRESET -->
+  <div class="modal-backdrop" id="confirmPresetModal" data-overlay="confirm_preset_modal" role="dialog" aria-modal="true">
+    <div class="modal-box modal-box--sm">
+      <div class="module-header">
+        <h2 class="module-title">ATUALIZAR PRESET DE CENA</h2>
+      </div>
+      <p style="margin:0;color:var(--text-secondary);" id="confirmPresetText"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn" data-close-modal="confirmPresetModal">CANCELAR</button>
+        <button class="btn btn--primary" id="btnConfirmPresetSave" data-action="confirm-preset-save">CONFIRMAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PILHA DE TOASTS NÃO BLOQUEANTES -->
+  <div class="toast-stack" id="toastStack" data-slot="toast-stack" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       DADOS DO PROTÓTIPO E7 (SEM ÁUDIO REAL — APENAS INTERAÇÃO E ESTADOS)
+       ========================================================================= */
+
+    /** Definição das 8 zonas periféricas (slugs EN oficiais + rótulos PT-BR) + Silêncio. */
+    const MOOD_ZONES = [
+      { id: "routine",   label: "ROTINA",     color: "#34d399", dim: "rgba(52,211,153,0.18)",  track: "orbital_shift_01.ogg",    tracks: 2 },
+      { id: "mystery",   label: "MISTÉRIO",   color: "#22d3ee", dim: "rgba(34,211,238,0.18)",  track: "cold_telemetry_02.ogg",   tracks: 3 },
+      { id: "hunt",      label: "CAÇADA",     color: "#f59e0b", dim: "rgba(245,158,11,0.20)",  track: "bulkhead_stalker.ogg",    tracks: 2 },
+      { id: "panic",     label: "PÂNICO",     color: "#fb7185", dim: "rgba(251,113,133,0.20)", track: "hull_breach_pulse.ogg",   tracks: 2 },
+      { id: "horror",    label: "HORROR",     color: "#c084fc", dim: "rgba(192,132,252,0.20)", track: "void_whispers_04.ogg",    tracks: 2 },
+      { id: "tragedy",   label: "TRAGÉDIA",   color: "#60a5fa", dim: "rgba(96,165,250,0.20)",  track: "—",                       tracks: 0 }, // Zona vazia para demonstrar E4/E6
+      { id: "isolation", label: "ISOLAMENTO", color: "#94a3b8", dim: "rgba(148,163,184,0.18)", track: "deep_vacuum_drone.ogg",   tracks: 2 },
+      { id: "paranoia",  label: "PARANOIA",   color: "#facc15", dim: "rgba(250,204,21,0.20)",  track: "static_watch_03.ogg",     tracks: 2 }
+    ];
+
+    const SILENCE_ZONE = {
+      id: "silence", label: "SILÊNCIO", color: "#e2e8f0", dim: "rgba(226,232,240,0.14)", track: "Sem música / Drone mínimo", tracks: 1
+    };
+
+    const AMBIENCES = [
+      {
+        id: "cargo", name: "CARGUEIRO INDUSTRIAL", category: "Nave",
+        variants: ["normal", "emergency"],
+        elements: ["Vapor", "Faíscas", "Casco", "Passos", "Dutos"]
+      },
+      {
+        id: "station", name: "ESTAÇÃO ORBITAL FRIA", category: "Estação",
+        variants: ["normal", "emergency", "no_power"],
+        elements: ["Ventilação", "Terminais", "Alarme Dist.", "Elevador", "Vazamento"]
+      },
+      {
+        id: "surface", name: "SUPERFÍCIE HOSTIL", category: "Superfície",
+        variants: ["normal"],
+        elements: ["Tempestade", "Poeira", "Trovão Seco", "Cascalho", "Antena"]
+      }
+    ];
+
+    const FREE_LAYERS = [
+      { id: "radio", name: "Estática de Rádio" },
+      { id: "sonar", name: "Ping / Sonar" },
+      { id: "heart", name: "Batimento Cardíaco" },
+      { id: "rain",  name: "Chuva Ácida no Casco" }
+    ];
+
+    const SFX_LIBRARY = [
+      { id: "airlock",  cat: "nave",     name: "Selagem Airlock",   fav: true,  hint: "F1" },
+      { id: "spark",    cat: "nave",     name: "Curto / Faísca",    fav: false, hint: "F2" },
+      { id: "hull",     cat: "nave",     name: "Impacto no Casco",  fav: true,  hint: "F3" },
+      { id: "alarm",    cat: "alerta",   name: "Alarme Proxim.",    fav: true,  hint: "F4" },
+      { id: "gunshot",  cat: "alerta",   name: "Disparo Pulso",     fav: false, hint: "F5" },
+      { id: "breach",   cat: "alerta",   name: "Falha Contenção",   fav: false, hint: "F6" },
+      { id: "whisper",  cat: "criatura", name: "Sussurro no Duto",  fav: true,  hint: "F7" },
+      { id: "screech",  cat: "criatura", name: "Grito Biomecânico", fav: false, hint: "F8" },
+      { id: "breath",   cat: "humano",   name: "Respiração Traje",  fav: false, hint: "F9" },
+      { id: "steps",    cat: "humano",   name: "Passos Metálicos",  fav: false, hint: "F10" },
+      { id: "door",     cat: "nave",     name: "Porta Hidráulica",  fav: true,  hint: "F11" },
+      { id: "depress",  cat: "alerta",   name: "Despressurização",  fav: false, hint: "F12" },
+      { id: "scratch",  cat: "criatura", name: "Arranhão Antepara", fav: false, hint: "" },
+      { id: "boot",     cat: "nave",     name: "Terminal Boot",     fav: false, hint: "" },
+      { id: "comms",    cat: "humano",   name: "Estática Comms",    fav: false, hint: "" }
+    ];
+
+    const BESTIARY_ITEMS = [
+      { name: "Rastejante de Antepara", type: "Horror Biomecânico", combat: 55, instinct: 65, hp: "45 (2 Wounds)", dmg: "2d10", tactics: "Caça guiado por vibração e batimentos. Corta cabos para isolar a tripulação." },
+      { name: "Unidade Sintética Corrompida", type: "Androide Hostil", combat: 60, instinct: 50, hp: "60 (3 Wounds)", dmg: "1d10+3", tactics: "Sem reação a medo. Tranca anteparas e corta comunicações externas." }
+    ];
+
+    /** Estado central reativo do protótipo. */
+    const state = {
+      audioState: "ready", // ready | locked | paused | recovery
+      panicMuted: false,
+      combatActive: false,
+      zoneId: "mystery",
+      previousZoneBeforeCombat: "mystery",
+      pendingZoneId: null,
+      puckPos: { x: 168, y: 72 },
+      ambienceId: "cargo",
+      variant: "normal",
+      intensity: 65,
+      activeElements: new Set(["Vapor", "Casco"]),
+      layerSlots: [
+        { id: "radio", name: "Estática de Rádio", on: true, vol: 45 },
+        { id: "sonar", name: "Ping / Sonar", on: false, vol: 30 },
+        null,
+        null
+      ],
+      editingLayerSlot: null,
+      sfxCat: "all",
+      sfxSearch: "",
+      activePresetId: "p1",
+      presets: [
+        { id: "p1", name: "01. DOCA DE CARGA", dirty: false, zoneId: "mystery", ambienceId: "cargo", variant: "normal", objective: "Restaurar energia auxiliar do setor B antes da despressurização.", threat: "Ruídos no forro // 3 turnos até falha de contenção" },
+        { id: "p2", name: "02. CORREDOR ESCURO", dirty: false, zoneId: "paranoia", ambienceId: "station", variant: "emergency", objective: "Atravessar túnel de serviço sem acionar sensores de movimento.", threat: "Algo se move entre anteparas // Luzes em emergência" },
+        { id: "p3", name: "03. REATOR INSTÁVEL", dirty: false, zoneId: "panic", ambienceId: "cargo", variant: "emergency", objective: "Estabilizar núcleo ou ejetar módulo de contenção.", threat: "Radiação subindo // Alarme crítico iminente" }
+      ],
+      crew: [
+        { id: "c1", name: "Vance", role: "Marine", hp: 18, hpMax: 18, wounds: 0, woundsMax: 2, stress: 4, conds: ["Frightened"], lastPanic: "Adrenalina (+1d5 Stress)" },
+        { id: "c2", name: "Dra. Sato", role: "Scientist", hp: 12, hpMax: 16, wounds: 1, woundsMax: 2, stress: 8, conds: ["Obsessed"], lastPanic: "Mãos trêmulas (Desvantagem)" },
+        { id: "c3", name: "Kael", role: "Teamster", hp: 15, hpMax: 15, wounds: 0, woundsMax: 2, stress: 2, conds: [], lastPanic: "" }
+      ]
+    };
+
+    /* =========================================================================
+       UTILITÁRIOS DE UI (TOASTS, AUTOSAVE, PRESET DIRTY)
+       ========================================================================= */
+
+    /**
+     * Exibe um toast não bloqueante no canto inferior esquerdo.
+     * @param {string} msg - Mensagem a exibir.
+     * @param {"info"|"warn"|"ok"} type - Estilo semântico do toast.
+     */
+    function showToast(msg, type = "info") {
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = `toast ${type === "warn" ? "toast--warn" : type === "ok" ? "toast--ok" : ""}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    /** Marca o preset ativo como modificado (●) e exibe botão de atualização. */
+    function markPresetDirty() {
+      const p = state.presets.find((x) => x.id === state.activePresetId);
+      if (!p) return;
+      p.dirty = true;
+      renderPresets();
+    }
+
+    /** Dispara animação visual simulada de crossfade (2–4 s). */
+    let xfadeTimer = null;
+    function simulateCrossfade(durationMs = 2400) {
+      const bar = document.getElementById("xfadeBar");
+      const meta = document.getElementById("xfadeMeta");
+      if (xfadeTimer) clearInterval(xfadeTimer);
+      const start = performance.now();
+      bar.classList.add("is-running");
+      xfadeTimer = setInterval(() => {
+        const pct = Math.min(100, Math.round(((performance.now() - start) / durationMs) * 100));
+        bar.style.width = `${pct}%`;
+        meta.textContent = `TRANSITANDO ${pct}%`;
+        if (pct >= 100) {
+          clearInterval(xfadeTimer);
+          setTimeout(() => {
+            bar.classList.remove("is-running");
+            bar.style.width = "0%";
+            meta.textContent = "XFADE 3.0s";
+          }, 220);
+        }
+      }, 60);
+    }
+
+    /* =========================================================================
+       RODA DE MOOD SVG (9 ZONAS + DEBOUNCE 600ms + COMBATE)
+       ========================================================================= */
+
+    const wheelSvg = document.getElementById("moodWheelSvg");
+    const CX = 120, CY = 120, R_OUT = 108, R_CENTER = 31;
+    let isDraggingWheel = false;
+    let debounceTimer = null;
+
+    /**
+     * Calcula o path SVG de um setor circular entre dois ângulos (0° no topo, sentido horário).
+     * @param {number} startDeg - Ângulo inicial em graus.
+     * @param {number} endDeg - Ângulo final em graus.
+     * @returns {string} Comando d do path SVG.
+     */
+    function sectorPath(startDeg, endDeg) {
+      const toRad = (deg) => ((deg - 90) * Math.PI) / 180;
+      const x1 = CX + R_OUT * Math.cos(toRad(startDeg));
+      const y1 = CY + R_OUT * Math.sin(toRad(startDeg));
+      const x2 = CX + R_OUT * Math.cos(toRad(endDeg));
+      const y2 = CY + R_OUT * Math.sin(toRad(endDeg));
+      return `M ${CX} ${CY} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R_OUT} ${R_OUT} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+    }
+
+    /**
+     * Retorna o objeto de metadados da zona pelo id.
+     * @param {string} id - Slug da zona.
+     */
+    function getZoneMeta(id) {
+      if (id === "silence") return SILENCE_ZONE;
+      return MOOD_ZONES.find((z) => z.id === id) || MOOD_ZONES[1];
+    }
+
+    /**
+     * Mapeia coordenadas locais `(x, y)` no viewBox `240x240` para o id da zona.
+     * @param {number} x - Coordenada X (0..240).
+     * @param {number} y - Coordenada Y (0..240).
+     * @returns {string} Slug da zona.
+     */
+    function hitTestWheel(x, y) {
+      const dx = x - CX;
+      const dy = y - CY;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= R_CENTER) return "silence";
+      const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+      const idx = Math.floor(((deg + 22.5) % 360) / 45);
+      return MOOD_ZONES[idx].id;
+    }
+
+    /** Renderiza toda a Roda de Mood SVG e atualiza o tema dinâmico. */
+    function renderWheel() {
+      const activeZone = getZoneMeta(state.zoneId);
+      const pendingZone = state.pendingZoneId ? getZoneMeta(state.pendingZoneId) : null;
+
+      // Atualiza tema dinâmico no body
+      document.body.setAttribute("data-mood", state.combatActive ? "combat" : state.zoneId);
+      document.body.setAttribute("data-combat", String(state.combatActive));
+
+      // Readout superior
+      const titleEl = document.getElementById("moodZoneTitle");
+      const trackEl = document.getElementById("moodTrackLabel");
+      if (state.combatActive) {
+        titleEl.textContent = "COMBATE";
+        trackEl.textContent = "breach_protocol_combat.ogg";
+      } else if (pendingZone && pendingZone.id !== state.zoneId) {
+        titleEl.textContent = `${activeZone.label} ▸ ${pendingZone.label}`;
+        trackEl.textContent = "Solte ou aguarde 600ms...";
+      } else {
+        titleEl.textContent = activeZone.label;
+        trackEl.textContent = activeZone.track;
+      }
+
+      document.getElementById("combatReturnHint").textContent = `Retorna a: ${getZoneMeta(state.previousZoneBeforeCombat).label}`;
+      document.getElementById("combatBtnLabel").textContent = state.combatActive
+        ? `SAIR DO COMBATE (${getZoneMeta(state.previousZoneBeforeCombat).label})`
+        : "MODO COMBATE";
+
+      // Monta SVG
+      let svgHtml = `<circle cx="${CX}" cy="${CY}" r="${R_OUT}" fill="#000000" stroke="#ffffff" stroke-width="2" />`;
+
+      MOOD_ZONES.forEach((z, idx) => {
+        const start = idx * 45 - 22.5;
+        const end = idx * 45 + 22.5;
+        const isActive = !state.combatActive && state.zoneId === z.id;
+        const isPending = !state.combatActive && state.pendingZoneId === z.id && z.id !== state.zoneId;
+        const fill = isActive ? z.dim : isPending ? z.dim : "transparent";
+        const stroke = isActive || isPending ? z.color : "#2a313b";
+        const cls = `wheel-sector ${isActive ? "is-active" : ""} ${isPending ? "is-pending" : ""}`;
+        svgHtml += `<path class="${cls}" d="${sectorPath(start, end)}" style="fill:${fill};stroke:${stroke};" />`;
+
+        // Rótulo do setor
+        const rad = ((idx * 45 - 90) * Math.PI) / 180;
+        const lx = CX + (R_OUT - 22) * Math.cos(rad);
+        const ly = CY + (R_OUT - 22) * Math.sin(rad) + 3;
+        const lblCls = `wheel-label ${isActive ? "is-active" : ""} ${z.tracks === 0 ? "is-empty" : ""}`;
+        svgHtml += `<text class="${lblCls}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${z.label.slice(0, 8)}</text>`;
+      });
+
+      // Círculo central (Silêncio)
+      const silActive = !state.combatActive && state.zoneId === "silence";
+      const silPending = !state.combatActive && state.pendingZoneId === "silence" && state.zoneId !== "silence";
+      svgHtml += `
+        <circle cx="${CX}" cy="${CY}" r="${R_CENTER}"
+          fill="${silActive || silPending ? SILENCE_ZONE.dim : "#0a0c0f"}"
+          stroke="${silActive || silPending ? "#ffffff" : "#5c6675"}"
+          stroke-width="${silActive ? 2 : 1.5}"
+          stroke-dasharray="${silPending ? "4 3" : "none"}" />
+        <text class="wheel-label ${silActive ? "is-active" : ""}" x="${CX}" y="${CY + 3}">SILÊNCIO</text>
+      `;
+
+      // Puck
+      const puckColor = pendingZone ? pendingZone.color : activeZone.color;
+      svgHtml += `
+        <circle cx="${state.puckPos.x.toFixed(1)}" cy="${state.puckPos.y.toFixed(1)}" r="9"
+          fill="${puckColor}" stroke="#000000" stroke-width="2.5" />
+      `;
+      wheelSvg.innerHTML = svgHtml;
+    }
+
+    /**
+     * Confirma uma zona de mood (respeitando regra de zona vazia sem interromper música).
+     * @param {string} targetId - Slug da zona destino.
+     */
+    function confirmZone(targetId) {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      state.pendingZoneId = null;
+      const meta = getZoneMeta(targetId);
+
+      if (meta.tracks === 0) {
+        showToast(`Zona ${meta.label} sem faixas cadastradas — mantendo trilha atual.`, "warn");
+        snapPuckToZone(state.zoneId);
+        renderWheel();
+        return;
+      }
+
+      if (targetId !== state.zoneId) {
+        state.zoneId = targetId;
+        simulateCrossfade(2400);
+        markPresetDirty();
+      }
+      renderWheel();
+    }
+
+    /** Posiciona o puck no centro geométrico da zona informada. */
+    function snapPuckToZone(zoneId) {
+      if (zoneId === "silence") {
+        state.puckPos = { x: CX, y: CY };
+        return;
+      }
+      const idx = MOOD_ZONES.findIndex((z) => z.id === zoneId);
+      const rad = ((idx * 45 - 90) * Math.PI) / 180;
+      state.puckPos = {
+        x: CX + 68 * Math.cos(rad),
+        y: CY + 68 * Math.sin(rad)
+      };
+    }
+
+    /** Converte evento de ponteiro para coordenadas locais na roda (clamped). */
+    function pointerToWheel(e) {
+      const rect = wheelSvg.getBoundingClientRect();
+      let x = ((e.clientX - rect.left) / rect.width) * 240;
+      let y = ((e.clientY - rect.top) / rect.height) * 240;
+      const dx = x - CX, dy = y - CY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > R_OUT - 10) {
+        const s = (R_OUT - 10) / dist;
+        x = CX + dx * s;
+        y = CY + dy * s;
+      }
+      return { x, y };
+    }
+
+    wheelSvg.addEventListener("pointerdown", (e) => {
+      if (state.combatActive) return;
+      if (state.audioState === "locked" || state.audioState === "recovery") {
+        showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
+        return;
+      }
+      isDraggingWheel = true;
+      wheelSvg.setPointerCapture(e.pointerId);
+      const pos = pointerToWheel(e);
+      state.puckPos = pos;
+      const hit = hitTestWheel(pos.x, pos.y);
+      state.pendingZoneId = hit;
+      renderWheel();
+    });
+
+    wheelSvg.addEventListener("pointermove", (e) => {
+      if (!isDraggingWheel || state.combatActive) return;
+      const pos = pointerToWheel(e);
+      state.puckPos = pos;
+      const hit = hitTestWheel(pos.x, pos.y);
+      if (hit !== state.pendingZoneId) {
+        state.pendingZoneId = hit;
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          if (isDraggingWheel && state.pendingZoneId) confirmZone(state.pendingZoneId);
+        }, 600);
+      }
+      renderWheel();
+    });
+
+    wheelSvg.addEventListener("pointerup", () => {
+      if (!isDraggingWheel) return;
+      isDraggingWheel = false;
+      if (state.pendingZoneId) confirmZone(state.pendingZoneId);
+    });
+
+    document.getElementById("btnCombat").addEventListener("click", () => {
+      state.combatActive = !state.combatActive;
+      if (state.combatActive) {
+        state.previousZoneBeforeCombat = state.zoneId;
+        simulateCrossfade(1200);
+      } else {
+        simulateCrossfade(2200);
+      }
+      markPresetDirty();
+      renderWheel();
+    });
+
+    /* =========================================================================
+       AMBIENTE, VARIANTE, ELEMENTOS E CAMADAS
+       ========================================================================= */
+
+    /** Renderiza o bloco completo de Ambiente, Variantes, 5 Elementos e 4 Camadas. */
+    function renderAmbience() {
+      const amb = AMBIENCES.find((a) => a.id === state.ambienceId) || AMBIENCES[0];
+      document.getElementById("ambName").textContent = amb.name;
+      document.getElementById("ambCategory").textContent = amb.category;
+
+      // Variantes
+      document.querySelectorAll("#variantControl .seg-btn").forEach((btn) => {
+        const v = btn.dataset.variant;
+        const available = amb.variants.includes(v);
+        btn.disabled = !available;
+        btn.classList.toggle("is-active", available && state.variant === v);
+      });
+
+      // 5 Elementos contextuais
+      const elemGrid = document.getElementById("elementsGrid");
+      elemGrid.innerHTML = "";
+      amb.elements.forEach((elName) => {
+        const btn = document.createElement("button");
+        const isOn = state.activeElements.has(elName);
+        btn.className = `elem-btn ${isOn ? "is-on" : ""}`;
+        btn.textContent = elName;
+        btn.addEventListener("click", () => {
+          if (state.activeElements.has(elName)) state.activeElements.delete(elName);
+          else state.activeElements.add(elName);
+          markPresetDirty();
+          renderAmbience();
+        });
+        elemGrid.appendChild(btn);
+      });
+
+      // 4 Slots de Camadas livres
+      const layersGrid = document.getElementById("layersGrid");
+      layersGrid.innerHTML = "";
+      state.layerSlots.forEach((slot, idx) => {
+        if (!slot) {
+          const empty = document.createElement("button");
+          empty.className = "layer-slot is-empty";
+          empty.dataset.action = "open-layer-selector";
+          empty.dataset.layerSlot = String(idx + 1);
+          empty.textContent = `+ ADICIONAR CAMADA (SLOT ${idx + 1})`;
+          empty.addEventListener("click", () => openLayerDrawer(idx));
+          layersGrid.appendChild(empty);
+          return;
+        }
+        const row = document.createElement("div");
+        row.className = "layer-slot";
+        row.dataset.layerSlot = String(idx + 1);
+        row.innerHTML = `
+          <button class="layer-toggle ${slot.on ? "is-on" : ""}" data-action="toggle-layer">${slot.on ? "ON" : "OFF"}</button>
+          <span class="layer-name" title="${slot.name}">${slot.name}</span>
+          <input type="range" data-action="layer-volume" min="0" max="100" value="${slot.vol}" style="width:62px;" aria-label="Volume ${slot.name}" />
+          <button class="layer-remove" data-action="remove-layer" title="Remover camada">×</button>
+        `;
+        row.querySelector(".layer-toggle").addEventListener("click", () => {
+          slot.on = !slot.on;
+          markPresetDirty();
+          renderAmbience();
+        });
+        row.querySelector("input").addEventListener("input", (e) => {
+          slot.vol = Number(e.target.value);
+          markPresetDirty();
+        });
+        row.querySelector(".layer-remove").addEventListener("click", () => {
+          state.layerSlots[idx] = null;
+          markPresetDirty();
+          renderAmbience();
+        });
+        layersGrid.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll("#variantControl .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        state.variant = btn.dataset.variant;
+        markPresetDirty();
+        renderAmbience();
+      });
+    });
+
+    document.getElementById("intensitySlider").addEventListener("input", (e) => {
+      state.intensity = Number(e.target.value);
+      document.getElementById("intensityVal").textContent = `${state.intensity}%`;
+      markPresetDirty();
+    });
+
+    /** Renderiza lista do Drawer T2 (Catálogo de Ambientes). */
+    function renderAmbCatalog(cat = "all") {
+      const list = document.getElementById("ambCatalogList");
+      list.innerHTML = "";
+      AMBIENCES.filter((a) => cat === "all" || a.category === cat).forEach((amb) => {
+        const btn = document.createElement("button");
+        btn.className = `amb-option ${amb.id === state.ambienceId ? "is-selected" : ""}`;
+        btn.innerHTML = `
+          <div>
+            <div style="font-family:var(--display);font-weight:700;font-size:15px;">${amb.name}</div>
+            <div class="module-meta">${amb.category} • Variantes: ${amb.variants.join(" / ")}</div>
+          </div>
+          <span class="module-meta">${amb.id === state.ambienceId ? "ATIVO" : "SELECIONAR"}</span>
+        `;
+        btn.addEventListener("click", () => {
+          state.ambienceId = amb.id;
+          if (!amb.variants.includes(state.variant)) state.variant = amb.variants[0];
+          state.activeElements = new Set([amb.elements[0]]);
+          document.getElementById("ambCatalogDrawer").classList.remove("is-open");
+          markPresetDirty();
+          renderAmbience();
+          showToast(`Ambiente alterado para ${amb.name} (crossfade 3s).`, "ok");
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    /** Abre o Drawer T3 para escolher uma camada livre para o slot informado. */
+    function openLayerDrawer(slotIdx) {
+      state.editingLayerSlot = slotIdx;
+      const list = document.getElementById("layerCatalogList");
+      list.innerHTML = "";
+      FREE_LAYERS.forEach((layer) => {
+        const btn = document.createElement("button");
+        btn.className = "amb-option";
+        btn.innerHTML = `<span>${layer.name}</span><span class="module-meta">+ ADICIONAR</span>`;
+        btn.addEventListener("click", () => {
+          state.layerSlots[slotIdx] = { id: layer.id, name: layer.name, on: true, vol: 40 };
+          document.getElementById("layerSelectorDrawer").classList.remove("is-open");
+          markPresetDirty();
+          renderAmbience();
+        });
+        list.appendChild(btn);
+      });
+      document.getElementById("layerSelectorDrawer").classList.add("is-open");
+    }
+
+    /* =========================================================================
+       SFX & STINGER
+       ========================================================================= */
+
+    /**
+     * Simula o contrato síncrono + evento `engine:sfxTriggered` do AudioEngine (M1).
+     * @param {string} assetId - ID do asset SFX/Stinger.
+     * @param {string} title - Título legível do som.
+     * @param {boolean} isStinger - Indica se é o Stinger principal.
+     * @returns {{ok: boolean, assetId: string, title: string, isStinger: boolean, latencyMs: number}}
+     */
+    function simulateTriggerSfx(assetId, title, isStinger = false) {
+      const result = { ok: true, assetId, title, isStinger, latencyMs: 12 };
+      window.dispatchEvent(new CustomEvent("engine:sfxTriggered", {
+        detail: { assetId, title, isStinger, duckApplied: isStinger }
+      }));
+      return result;
+    }
+
+    window.addEventListener("engine:sfxTriggered", (e) => {
+      const { title, isStinger, duckApplied } = e.detail;
+      const suffix = isStinger && duckApplied ? " (DUCK −6dB)" : "";
+      document.getElementById("lastSfxLabel").textContent = `ÚLTIMO: ${title.toUpperCase()}${suffix}`;
+    });
+
+    /** Renderiza a grade de SFX respeitando filtro de categoria e busca. */
+    function renderSfx() {
+      const grid = document.getElementById("sfxGrid");
+      grid.innerHTML = "";
+      const filtered = SFX_LIBRARY.filter((item) => {
+        const matchCat = state.sfxCat === "all" || (state.sfxCat === "fav" && item.fav) || item.cat === state.sfxCat;
+        const matchSearch = item.name.toLowerCase().includes(state.sfxSearch.toLowerCase());
+        return matchCat && matchSearch;
+      });
+
+      filtered.forEach((item) => {
+        const pad = document.createElement("div");
+        pad.className = "sfx-pad";
+        pad.setAttribute("role", "button");
+        pad.setAttribute("tabindex", "0");
+        pad.dataset.action = "trigger-sfx";
+        pad.dataset.assetId = item.id;
+        pad.innerHTML = `
+          <div class="sfx-pad-top">
+            <span class="sfx-pad-meta">
+              <button class="fav-star ${item.fav ? "is-fav" : ""}" data-action="toggle-sfx-fav" title="Favoritar">★</button>
+              <span>${item.cat}</span>
+            </span>
+            ${item.hint ? `<span class="kbd-hint" title="Atalho Fase 2">${item.hint}</span>` : ""}
+          </div>
+          <div class="sfx-pad-name">${item.name}</div>
+        `;
+        pad.querySelector(".fav-star").addEventListener("click", (e) => {
+          e.stopPropagation();
+          item.fav = !item.fav;
+          renderSfx();
+        });
+        pad.addEventListener("click", () => {
+          const res = simulateTriggerSfx(item.id, item.name, false);
+          if (res.ok) {
+            pad.classList.add("is-triggered");
+            setTimeout(() => pad.classList.remove("is-triggered"), 220);
+          }
+        });
+        grid.appendChild(pad);
+      });
+    }
+
+    document.querySelectorAll("#sfxChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#sfxChips .chip").forEach((c) => c.classList.remove("is-active"));
+        chip.classList.add("is-active");
+        state.sfxCat = chip.dataset.cat;
+        renderSfx();
+      });
+    });
+
+    document.getElementById("sfxSearch").addEventListener("input", (e) => {
+      state.sfxSearch = e.target.value;
+      renderSfx();
+    });
+
+    document.getElementById("btnStinger").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      const res = simulateTriggerSfx("stinger_subdrop", "Stinger — Sub-Drop Metálico", true);
+      if (res.ok) {
+        btn.classList.add("is-triggered");
+        setTimeout(() => btn.classList.remove("is-triggered"), 220);
+      }
+    });
+
+    /* =========================================================================
+       PRESETS DE CENA (ABAS NO TOPO)
+       ========================================================================= */
+
+    /** Renderiza abas de Presets e aplica o preset selecionado. */
+    function renderPresets() {
+      const bar = document.getElementById("presetsTabs");
+      bar.innerHTML = "";
+      let activeDirty = false;
+
+      state.presets.forEach((p) => {
+        const isActive = p.id === state.activePresetId;
+        if (isActive && p.dirty) activeDirty = true;
+        const btn = document.createElement("button");
+        btn.className = `preset-tab ${isActive ? "is-active" : ""} ${p.dirty ? "is-dirty" : ""}`;
+        btn.title = p.dirty ? "Preset modificado (não salvo)" : p.name;
+        btn.innerHTML = `<span class="dirty-indicator"></span><span>${p.name}</span>`;
+        btn.addEventListener("click", () => applyPreset(p.id));
+        bar.appendChild(btn);
+      });
+
+      document.getElementById("btnUpdatePreset").style.display = activeDirty ? "inline-flex" : "none";
+    }
+
+    /** Aplica um preset de cena em 1 clique (sem modal bloqueante). */
+    function applyPreset(presetId) {
+      const p = state.presets.find((x) => x.id === presetId);
+      if (!p) return;
+      state.activePresetId = p.id;
+      state.combatActive = false;
+      state.zoneId = p.zoneId;
+      state.ambienceId = p.ambienceId;
+      state.variant = p.variant;
+      snapPuckToZone(p.zoneId);
+      document.getElementById("sceneObjective").value = p.objective;
+      document.getElementById("sceneThreat").value = p.threat;
+      simulateCrossfade(2600);
+      renderPresets();
+      renderWheel();
+      renderAmbience();
+    }
+
+    document.getElementById("btnNewPreset").addEventListener("click", () => {
+      const num = String(state.presets.length + 1).padStart(2, "0");
+      const newP = {
+        id: `p${Date.now()}`,
+        name: `${num}. NOVA CENA`,
+        dirty: false,
+        zoneId: state.zoneId,
+        ambienceId: state.ambienceId,
+        variant: state.variant,
+        objective: document.getElementById("sceneObjective").value,
+        threat: document.getElementById("sceneThreat").value
+      };
+      state.presets.push(newP);
+      state.activePresetId = newP.id;
+      renderPresets();
+      showToast(`Preset "${newP.name}" criado com o estado atual.`, "ok");
+    });
+
+    document.getElementById("btnUpdatePreset").addEventListener("click", () => {
+      const p = state.presets.find((x) => x.id === state.activePresetId);
+      document.getElementById("confirmPresetText").textContent = `Sobrescrever "${p.name}" com o estado atual de Mood, Ambiente e Cena?`;
+      document.getElementById("confirmPresetModal").classList.add("is-open");
+    });
+
+    document.getElementById("btnConfirmPresetSave").addEventListener("click", () => {
+      const p = state.presets.find((x) => x.id === state.activePresetId);
+      if (p) {
+        p.zoneId = state.zoneId;
+        p.ambienceId = state.ambienceId;
+        p.variant = state.variant;
+        p.dirty = false;
+      }
+      document.getElementById("confirmPresetModal").classList.remove("is-open");
+      renderPresets();
+      showToast(`Preset "${p.name}" atualizado.`, "ok");
+    });
+
+    /* =========================================================================
+       PAINEL DO WARDEN (CENA + AUTOSAVE, TRIPULAÇÃO MOTHERSHIP, BESTIÁRIO)
+       ========================================================================= */
+
+    /** Simula autosave das notas da sessão (≤ 2 s). */
+    let autosaveTimer = null;
+    function triggerAutosave() {
+      const badge = document.getElementById("autosaveBadge");
+      badge.classList.add("is-saving");
+      badge.textContent = "● SALVANDO...";
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => {
+        badge.classList.remove("is-saving");
+        badge.textContent = "● SALVO";
+      }, 900);
+    }
+
+    ["sceneObjective", "sceneThreat", "sceneNotes"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", triggerAutosave);
+    });
+
+    /** Renderiza cards de Tripulação com cápsulas Mothership e steppers sem modal. */
+    function renderCrew() {
+      const pane = document.getElementById("wpane-crew");
+      pane.innerHTML = "";
+      state.crew.forEach((pc) => {
+        const card = document.createElement("div");
+        card.className = "crew-card";
+        const condsHtml = pc.conds
+          .map((c, ci) => `<span class="cond-pill">${c}<button data-rm-cond="${ci}" title="Remover">×</button></span>`)
+          .join("");
+        card.innerHTML = `
+          <div class="crew-head">
+            <span class="crew-name">${pc.name}</span>
+            <span class="crew-class">${pc.role}</span>
+          </div>
+          <div class="status-report-grid">
+            <div class="stat-unit">
+              <span class="stat-unit-label">HEALTH</span>
+              <div class="stat-capsule">${pc.hp} / ${pc.hpMax}</div>
+              <div class="stat-steppers">
+                <button class="stepper-btn" data-stat="hp" data-d="-1">−</button>
+                <button class="stepper-btn" data-stat="hp" data-d="1">+</button>
+              </div>
+            </div>
+            <div class="stat-unit">
+              <span class="stat-unit-label">WOUNDS</span>
+              <div class="stat-capsule">${pc.wounds} / ${pc.woundsMax}</div>
+              <div class="stat-steppers">
+                <button class="stepper-btn" data-stat="wounds" data-d="-1">−</button>
+                <button class="stepper-btn" data-stat="wounds" data-d="1">+</button>
+              </div>
+            </div>
+            <div class="stat-unit">
+              <span class="stat-unit-label">STRESS (MÍN 2)</span>
+              <div class="stat-capsule stat-capsule--stress">${pc.stress} / 2</div>
+              <div class="stat-steppers">
+                <button class="stepper-btn" data-stat="stress" data-d="-1">−</button>
+                <button class="stepper-btn" data-stat="stress" data-d="1">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="cond-row">
+            ${condsHtml}
+            <input class="panic-result-input" style="width:110px;flex:1;" placeholder="+ condição (Enter)" data-add-cond />
+          </div>
+          <input class="panic-result-input" value="${pc.lastPanic}" placeholder="Último resultado de Pânico..." data-panic-input />
+        `;
+
+        card.querySelectorAll(".stepper-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const stat = b.dataset.stat;
+            const d = Number(b.dataset.d);
+            if (stat === "hp") pc.hp = Math.max(0, Math.min(pc.hpMax, pc.hp + d));
+            if (stat === "wounds") pc.wounds = Math.max(0, Math.min(pc.woundsMax, pc.wounds + d));
+            if (stat === "stress") pc.stress = Math.max(2, pc.stress + d);
+            renderCrew();
+          });
+        });
+
+        card.querySelectorAll("[data-rm-cond]").forEach((b) => {
+          b.addEventListener("click", () => {
+            pc.conds.splice(Number(b.dataset.rmCond), 1);
+            renderCrew();
+          });
+        });
+
+        card.querySelector("[data-add-cond]").addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && e.target.value.trim()) {
+            pc.conds.push(e.target.value.trim());
+            renderCrew();
+          }
+        });
+
+        card.querySelector("[data-panic-input]").addEventListener("input", (e) => {
+          pc.lastPanic = e.target.value;
+        });
+
+        pane.appendChild(card);
+      });
+    }
+
+    /** Renderiza cards do Bestiário com filtro de busca. */
+    function renderBestiary(q = "") {
+      const list = document.getElementById("bestiaryList");
+      list.innerHTML = "";
+      BESTIARY_ITEMS.filter((b) => b.name.toLowerCase().includes(q.toLowerCase())).forEach((b) => {
+        const card = document.createElement("div");
+        card.className = "bestiary-card";
+        card.innerHTML = `
+          <div class="crew-head">
+            <span class="crew-name">${b.name}</span>
+            <span class="crew-class">${b.type}</span>
+          </div>
+          <div class="bestiary-stats">
+            <span class="stat-badge">CMB ${b.combat}</span>
+            <span class="stat-badge">INS ${b.instinct}</span>
+            <span class="stat-badge">HP ${b.hp}</span>
+            <span class="stat-badge">DMG ${b.dmg}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-dim);">${b.tactics}</div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("bestiarySearch").addEventListener("input", (e) => renderBestiary(e.target.value));
+
+    document.querySelectorAll(".w-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".w-tab").forEach((t) => t.classList.remove("is-active"));
+        document.querySelectorAll(".w-pane").forEach((p) => p.classList.remove("is-active"));
+        tab.classList.add("is-active");
+        document.getElementById(`wpane-${tab.dataset.wtab}`).classList.add("is-active");
+      });
+    });
+
+    /* =========================================================================
+       CONTROLES GLOBAIS, DRAWERS, MODAIS E SIMULADOR DE ESTADOS (E6)
+       ========================================================================= */
+
+    /** Atualiza visual da Topbar e Banner conforme estado global do áudio e Panic Mute. */
+    function syncGlobalStates() {
+      document.body.setAttribute("data-audio", state.audioState);
+      document.body.setAttribute("data-panic", String(state.panicMuted));
+
+      const sBtn = document.getElementById("btnSessionState");
+      const sLbl = document.getElementById("sessionStateLabel");
+      const banner = document.getElementById("systemBanner");
+      const bannerText = document.getElementById("systemBannerText");
+      const bannerAction = document.getElementById("systemBannerAction");
+
+      banner.className = "system-banner";
+      sBtn.className = "btn";
+
+      if (state.panicMuted) {
+        document.getElementById("panicLabel").textContent = "MUTADO · RETOMAR";
+        banner.classList.add("is-visible", "system-banner--panic");
+        bannerText.textContent = "SILÊNCIO DE EMERGÊNCIA — PANIC MUTE ATIVO (TODO ÁUDIO EM 0 dB)";
+        bannerAction.textContent = "RETOMAR ÁUDIO";
+      } else {
+        document.getElementById("panicLabel").textContent = "PANIC MUTE";
+      }
+
+      if (state.audioState === "locked") {
+        sBtn.classList.add("btn--primary");
+        sLbl.textContent = "INICIAR SESSÃO";
+        if (!state.panicMuted) {
+          banner.classList.add("is-visible");
+          bannerText.textContent = "ÁUDIO BLOQUEADO PELO NAVEGADOR — CLIQUE EM INICIAR SESSÃO PARA DESTRAVAR.";
+          bannerAction.textContent = "INICIAR SESSÃO";
+        }
+      } else if (state.audioState === "recovery") {
+        sBtn.classList.add("btn--active-amber");
+        sLbl.textContent = "RETOMAR SESSÃO";
+        if (!state.panicMuted) {
+          banner.classList.add("is-visible", "system-banner--recovery");
+          bannerText.textContent = "SESSÃO ANTERIOR RESTAURADA (01. DOCA DE CARGA · MISTÉRIO) — CLIQUE PARA RETOMAR O ÁUDIO.";
+          bannerAction.textContent = "RETOMAR SESSÃO";
+        }
+      } else if (state.audioState === "paused") {
+        sBtn.classList.add("btn--active-amber");
+        sLbl.textContent = "PAUSADO";
+      } else {
+        sBtn.classList.add("btn--active-green");
+        sLbl.textContent = "ÁUDIO ATIVO";
+      }
+
+      document.getElementById("pauseLabel").textContent = state.audioState === "paused" ? "RETOMAR" : "PAUSA";
+      document.getElementById("btnPause").classList.toggle("btn--primary", state.audioState === "paused");
+    }
+
+    document.getElementById("btnSessionState").addEventListener("click", () => {
+      if (state.audioState !== "ready") {
+        state.audioState = "ready";
+        syncGlobalStates();
+        showToast("Motor de áudio destravado e pronto.", "ok");
+      }
+    });
+
+    document.getElementById("systemBannerAction").addEventListener("click", () => {
+      if (state.panicMuted) state.panicMuted = false;
+      else state.audioState = "ready";
+      syncGlobalStates();
+    });
+
+    document.getElementById("btnPanic").addEventListener("click", () => {
+      state.panicMuted = !state.panicMuted;
+      syncGlobalStates();
+    });
+
+    document.getElementById("btnPause").addEventListener("click", () => {
+      state.audioState = state.audioState === "paused" ? "ready" : "paused";
+      syncGlobalStates();
+    });
+
+    document.getElementById("masterSlider").addEventListener("input", (e) => {
+      document.getElementById("masterVal").textContent = `${e.target.value}%`;
+    });
+
+    // Mixer popover
+    const mixerPop = document.getElementById("mixerPopover");
+    document.getElementById("btnMixer").addEventListener("click", () => mixerPop.classList.toggle("is-open"));
+    document.getElementById("btnCloseMixer").addEventListener("click", () => mixerPop.classList.remove("is-open"));
+    [["volMusic", "valMusic"], ["volAmb", "valAmb"], ["volSfx", "valSfx"]].forEach(([i, v]) => {
+      document.getElementById(i).addEventListener("input", (e) => {
+        document.getElementById(v).textContent = `${e.target.value}%`;
+      });
+    });
+
+    // Drawers & Modais
+    document.getElementById("btnOpenAmbCatalog").addEventListener("click", () => {
+      renderAmbCatalog("all");
+      document.getElementById("ambCatalogDrawer").classList.add("is-open");
+    });
+    document.getElementById("btnCloseAmbCatalog").addEventListener("click", () => {
+      document.getElementById("ambCatalogDrawer").classList.remove("is-open");
+    });
+    document.querySelectorAll("#ambCatChips .chip").forEach((c) => {
+      c.addEventListener("click", () => {
+        document.querySelectorAll("#ambCatChips .chip").forEach((x) => x.classList.remove("is-active"));
+        c.classList.add("is-active");
+        renderAmbCatalog(c.dataset.acat);
+      });
+    });
+    document.getElementById("btnCloseLayerDrawer").addEventListener("click", () => {
+      document.getElementById("layerSelectorDrawer").classList.remove("is-open");
+    });
+
+    document.getElementById("btnLibrary").addEventListener("click", () => {
+      document.getElementById("libraryModal").classList.add("is-open");
+    });
+    document.getElementById("btnConfig").addEventListener("click", () => {
+      document.getElementById("configModal").classList.add("is-open");
+    });
+    document.querySelectorAll("[data-close-modal]").forEach((b) => {
+      b.addEventListener("click", () => document.getElementById(b.dataset.closeModal).classList.remove("is-open"));
+    });
+    document.getElementById("btnCopyCredits").addEventListener("click", () => {
+      showToast("Lista de créditos CC-BY copiada para a área de transferência.", "ok");
+    });
+
+    // Painel Warden recolhível
+    function toggleWardenPanel() {
+      const collapsed = document.body.classList.toggle("warden-collapsed");
+      document.getElementById("btnToggleWarden").textContent = collapsed ? "◂ WARDEN" : "WARDEN ▸";
+    }
+    document.getElementById("btnToggleWarden").addEventListener("click", toggleWardenPanel);
+    document.getElementById("btnExpandWarden").addEventListener("click", toggleWardenPanel);
+
+    // Simulador QA dos estados do Catálogo E6
+    const qaPop = document.getElementById("qaPopover");
+    document.getElementById("btnQaStates").addEventListener("click", () => qaPop.classList.toggle("is-open"));
+    document.getElementById("btnCloseQa").addEventListener("click", () => qaPop.classList.remove("is-open"));
+    document.querySelectorAll("[data-qa]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.qa;
+        qaPop.classList.remove("is-open");
+        const strip = document.getElementById("loadingStripFill");
+        if (mode === "loading") {
+          strip.style.width = "64%";
+          document.getElementById("sessionStateLabel").textContent = "CARREGANDO 64%";
+          showToast("Carregando biblioteca: decodificando cargo_hull_loop.ogg (64%)...", "info");
+          return;
+        }
+        strip.style.width = "0%";
+        if (mode === "asset_err") {
+          document.getElementById("libAlertBadge").style.display = "inline-flex";
+          showToast("Asset indisponível: alarm_prox.ogg (ausente). Ver Biblioteca.", "warn");
+          return;
+        }
+        state.panicMuted = false;
+        state.audioState = mode;
+        syncGlobalStates();
+      });
+    });
+
+    // Inicialização
+    applyPreset("p1");
+    renderSfx();
+    renderCrew();
+    renderBestiary();
+    syncGlobalStates();
+  </script>
+</body>
+</html>

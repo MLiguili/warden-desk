@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WARDEN DESK // Sound & Campaign Cockpit (Mockup)</title>
+  <style>
+    :root {
+      --bg-void: #090b0d;
+      --bg-panel: #101418;
+      --bg-card: #161b20;
+      --bg-card-hover: #1d242b;
+      --border: #2a333d;
+      --border-bright: #465566;
+      --text-main: #e6edf3;
+      --text-dim: #8b98a5;
+      --text-muted: #5c6875;
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: rgba(245, 158, 11, 0.14);
+      --accent-cyan: #22d3ee;
+      --accent-cyan-dim: rgba(34, 211, 238, 0.12);
+      --accent-red: #ef4444;
+      --accent-red-dim: rgba(239, 68, 68, 0.16);
+      --accent-green: #10b981;
+      --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --sans: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mono { font-family: var(--mono); }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 7px;
+      border: 1px solid var(--accent-amber);
+      color: var(--accent-amber);
+      background: var(--accent-amber-dim);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 14px;
+    }
+
+    .scenes-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .scenes-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-right: 4px;
+    }
+
+    .scene-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .scene-btn:hover {
+      border-color: var(--border-bright);
+      background: var(--bg-card-hover);
+    }
+
+    .scene-btn.active {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: var(--accent-cyan-dim);
+    }
+
+    .master-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { border-color: var(--border-bright); }
+
+    .btn-panic {
+      border-color: var(--accent-red);
+      color: #fca5a5;
+      background: var(--accent-red-dim);
+      font-weight: 700;
+    }
+
+    .btn-panic.muted {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    /* Main Grid */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1050px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 12px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .panel-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Mood + Ambience Row */
+    .mood-ambience-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    @media (max-width: 680px) {
+      .mood-ambience-grid { grid-template-columns: 1fr; justify-items: center; }
+    }
+
+    .mood-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mood-current {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-card);
+      width: 100%;
+      text-align: center;
+    }
+
+    .mood-current span {
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .mood-pad {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 1px solid var(--border-bright);
+      background:
+        radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.22), transparent 55%),
+        radial-gradient(circle at 82% 45%, rgba(245, 158, 11, 0.24), transparent 55%),
+        radial-gradient(circle at 68% 85%, rgba(239, 68, 68, 0.28), transparent 55%),
+        radial-gradient(circle at 22% 75%, rgba(34, 211, 238, 0.22), transparent 55%),
+        #0c1014;
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .mood-pad::before,
+    .mood-pad::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .mood-pad::before {
+      left: 50%;
+      top: 10%;
+      bottom: 10%;
+      width: 1px;
+    }
+
+    .mood-pad::after {
+      top: 50%;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+    }
+
+    .pole {
+      position: absolute;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      pointer-events: none;
+      text-transform: uppercase;
+    }
+
+    .pole-top { top: 8px; left: 50%; transform: translateX(-50%); color: var(--accent-green); }
+    .pole-right { right: 8px; top: 50%; transform: translateY(-50%); color: var(--accent-amber); }
+    .pole-bottom { bottom: 8px; left: 50%; transform: translateX(-50%); color: var(--accent-red); }
+    .pole-left { left: 8px; top: 50%; transform: translateY(-50%); color: var(--accent-cyan); }
+
+    .mood-puck {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--accent-amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.8);
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+    }
+
+    /* Ambience & Layers */
+    .ambience-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      min-width: 90px;
+    }
+
+    select, input[type="text"], textarea {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      width: 100%;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .layers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+    }
+
+    .layer-toggle {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 3px 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .layer-toggle.on {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .layer-name {
+      font-family: var(--mono);
+      font-size: 11px;
+      min-width: 105px;
+    }
+
+    /* SFX / Sons Únicos */
+    .sfx-toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      background: var(--accent-amber-dim);
+    }
+
+    .sfx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .sfx-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: 0.12s;
+    }
+
+    .sfx-btn:hover {
+      border-color: var(--accent-cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .sfx-btn.triggered {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-dim);
+    }
+
+    .sfx-cat {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .sfx-name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .stinger-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-stinger {
+      flex: 1;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: var(--accent-red-dim);
+      border: 1px solid var(--accent-red);
+      color: #fecaca;
+      cursor: pointer;
+    }
+
+    .btn-stinger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    /* Right Column: Warden Panel */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 7px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      background: var(--accent-amber-dim);
+      font-weight: 700;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: flex; flex-direction: column; gap: 10px; }
+
+    .crew-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .crew-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .crew-name { font-weight: 700; font-size: 13px; }
+    .crew-class { font-family: var(--mono); font-size: 11px; color: var(--accent-cyan); }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+
+    .stat-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .cond-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .cond-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border: 1px solid var(--accent-red);
+      color: #fca5a5;
+      background: var(--accent-red-dim);
+    }
+
+    .bestiary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bestiary-meta {
+      display: flex;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent-amber);
+    }
+
+    .footer-note {
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-panel);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">MOTHERSHIP // WARDEN DESK</span>
+      <span class="brand-title">SOUND & CAMPAIGN COCKPIT</span>
+    </div>
+
+    <div class="scenes-bar">
+      <span class="scenes-label">CENAS:</span>
+      <button class="scene-btn active" data-scene="hangar">01. Doca de Carga</button>
+      <button class="scene-btn" data-scene="corridor">02. Corredor Escuro</button>
+      <button class="scene-btn" data-scene="reactor">03. Reator Instável</button>
+    </div>
+
+    <div class="master-controls">
+      <button class="btn" id="btnPlayToggle">▶ ATIVAR ÁUDIO</button>
+      <label class="field-label" style="min-width:auto;">MASTER</label>
+      <input type="range" id="masterVol" min="0" max="100" value="70" style="width:85px;" />
+      <button class="btn btn-panic" id="btnPanic">■ PANIC MUTE</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT: SOUND MANAGER -->
+    <section class="col">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">01 // Mood Radial & Atmosfera</span>
+          <span class="panel-sub" id="moodCoords">X: 0.00 | Y: 0.00</span>
+        </div>
+
+        <div class="mood-ambience-grid">
+          <div class="mood-box">
+            <div class="mood-current">MOOD: <span id="moodLabel">EQUILÍBRIO</span></div>
+            <div class="mood-pad" id="moodPad">
+              <span class="pole pole-top">Calmo</span>
+              <span class="pole pole-right">Tenso</span>
+              <span class="pole pole-bottom">Pânico</span>
+              <span class="pole pole-left">Isolamento</span>
+              <div class="mood-puck" id="moodPuck"></div>
+            </div>
+            <span class="panel-sub">Arraste ou clique para modular o clima</span>
+          </div>
+
+          <div class="ambience-controls">
+            <div class="field-row">
+              <label class="field-label" for="ambienceSelect">AMBIENTE</label>
+              <select id="ambienceSelect">
+                <option value="cargo">Cargueiro Industrial (Drone Grave)</option>
+                <option value="station">Estação Orbital (Zumbido Frio)</option>
+                <option value="surface">Superfície Hostil (Vento / Poeira)</option>
+                <option value="engine">Sala de Máquinas (Pulsação Pesada)</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="ambienceIntensity">INTENSIDADE</label>
+              <input type="range" id="ambienceIntensity" min="0" max="100" value="65" />
+              <span class="mono panel-sub" id="intensityVal">65%</span>
+            </div>
+
+            <div class="layers-list" id="layersList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">02 // Sons Únicos & Efeitos Sci-Fi</span>
+          <span class="panel-sub">Disparo sobreposto sem cortar ambiente</span>
+        </div>
+
+        <div class="sfx-toolbar">
+          <button class="chip active" data-cat="all">Todos</button>
+          <button class="chip" data-cat="fav">★ Favoritos</button>
+          <button class="chip" data-cat="nave">Nave / Mecânica</button>
+          <button class="chip" data-cat="alerta">Alerta / Combate</button>
+          <button class="chip" data-cat="criatura">Criatura / Terror</button>
+          <input type="text" id="sfxSearch" placeholder="Buscar efeito..." style="max-width:170px; margin-left:auto;" />
+        </div>
+
+        <div class="sfx-grid" id="sfxGrid"></div>
+
+        <div class="stinger-bar">
+          <button class="btn-stinger" id="btnStinger">⚡ STINGER DE TENSÃO / ALERTA RÁPIDO</button>
+          <span class="mono panel-sub" id="lastSfx">Último: —</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: WARDEN SUPPORT -->
+    <section class="col">
+      <div class="panel" style="flex:1;">
+        <div class="panel-header">
+          <span class="panel-title">03 // Suporte do Warden (Mothership)</span>
+          <span class="panel-sub" id="activeSceneTag">CENA: DOCA DE CARGA</span>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="scene">Cena & História</button>
+          <button class="tab-btn" data-tab="crew">Tripulação</button>
+          <button class="tab-btn" data-tab="bestiary">Bestiário</button>
+        </div>
+
+        <!-- TAB 1: SCENE -->
+        <div class="tab-content active" id="tab-scene">
+          <div class="field-row">
+            <label class="field-label">OBJETIVO</label>
+            <input type="text" id="sceneObjective" value="Restaurar energia auxiliar do setor B antes da despressurização." />
+          </div>
+          <div class="field-row">
+            <label class="field-label">AMEAÇA / CLOCK</label>
+            <input type="text" id="sceneThreat" value="Ruídos metálicos acima do forro // 3 turnos até falha de contenção" />
+          </div>
+          <div>
+            <label class="field-label" style="display:block; margin-bottom:6px;">NOTAS RÁPIDAS DA SESSÃO</label>
+            <textarea id="sceneNotes" rows="8">- O terminal da doca tem registro parcial de carga biológica.
+- Luzes de emergência piscam quando o scanner passa de 15m.
+- Lembrar de pedir teste de Sanity ao abrir a antepara.</textarea>
+          </div>
+        </div>
+
+        <!-- TAB 2: CREW -->
+        <div class="tab-content" id="tab-crew"></div>
+
+        <!-- TAB 3: BESTIARY -->
+        <div class="tab-content" id="tab-bestiary">
+          <div class="bestiary-card">
+            <div class="crew-top">
+              <span class="crew-name">Rastejante de Antepara</span>
+              <span class="crew-class">HORROR BIOMECÂNICO</span>
+            </div>
+            <div class="bestiary-meta">
+              <span>HP: 45 (2 Wounds)</span>
+              <span>INSTINTO: 65</span>
+              <span>DANO: 2d10</span>
+            </div>
+            <div class="panel-sub">
+              Caça no escuro guiado por vibração e batimentos cardíacos. Evita luz intensa direta, mas corta cabos e dutos para isolar a tripulação.
+            </div>
+          </div>
+
+          <div class="bestiary-card">
+            <div class="crew-top">
+              <span class="crew-name">Unidade Sintética Corrompida</span>
+              <span class="crew-class">ANDROIDE HOSTIL</span>
+            </div>
+            <div class="bestiary-meta">
+              <span>HP: 60 (3 Wounds)</span>
+              <span>INSTINTO: 50</span>
+              <span>DANO: 1d10+3</span>
+            </div>
+            <div class="panel-sub">
+              Movimentos mecânicos precisos, sem reação a medo. Prioriza trancar portas seladas e cortar comunicações externas.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    <span>PROTOTIPO HTML/UI // Pronto para evoluir para Tauri (Rust + Web) ou Python</span>
+    <span id="audioStatus">Áudio: Simulação visual ativa (clique em ATIVAR ÁUDIO para som de teste)</span>
+  </footer>
+
+  <script>
+    // --- Mock State ---
+    const state = {
+      audioEnabled: false,
+      muted: false,
+      master: 0.7,
+      moodX: 0,
+      moodY: 0,
+      intensity: 0.65,
+      cat: "all",
+      search: "",
+      layers: [
+        { id: "vent", name: "Ventilação / Casco", active: true, vol: 0.45 },
+        { id: "sonar", name: "Ping / Radar", active: false, vol: 0.35 },
+        { id: "radio", name: "Estática de Rádio", active: false, vol: 0.30 }
+      ],
+      sfx: [
+        { id: "airlock", name: "Selagem de Airlock", cat: "nave", fav: true, freq: 110 },
+        { id: "spark", name: "Curto / Faísca", cat: "nave", fav: false, freq: 420 },
+        { id: "hull", name: "Impacto no Casco", cat: "nave", fav: true, freq: 75 },
+        { id: "alarm", name: "Alerta de Proximidade", cat: "alerta", fav: true, freq: 660 },
+        { id: "gunshot", name: "Disparo / Impacto", cat: "alerta", fav: false, freq: 190 },
+        { id: "breach", name: "Falha de Contenção", cat: "alerta", fav: false, freq: 290 },
+        { id: "whisper", name: "Sussurro / Duto", cat: "criatura", fav: true, freq: 520 },
+        { id: "screech", name: "Estalo Metálico", cat: "criatura", fav: false, freq: 880 }
+      ],
+      crew: [
+        { name: "Vance", role: "Marine", hp: 38, maxHp: 45, stress: 14, conds: ["Frightened"] },
+        { name: "Dra. Sato", role: "Scientist", hp: 29, maxHp: 32, stress: 19, conds: ["Obsessed"] },
+        { name: "Kael", role: "Engineer", hp: 35, maxHp: 35, stress: 11, conds: [] }
+      ],
+      scenes: {
+        hangar: {
+          title: "CENA: DOCA DE CARGA",
+          moodX: -0.2, moodY: 0.3,
+          ambience: "cargo",
+          objective: "Restaurar energia auxiliar do setor B antes da despressurização.",
+          threat: "Ruídos metálicos acima do forro // 3 turnos até falha de contenção"
+        },
+        corridor: {
+          title: "CENA: CORREDOR ESCURO",
+          moodX: 0.35, moodY: -0.25,
+          ambience: "station",
+          objective: "Atravessar o túnel de serviço sem acionar sensores de movimento.",
+          threat: "Algo se move entre as anteparas // Luzes em modo de emergência"
+        },
+        reactor: {
+          title: "CENA: REATOR INSTÁVEL",
+          moodX: 0.65, moodY: -0.75,
+          ambience: "engine",
+          objective: "Estabilizar o núcleo ou ejetar o módulo de contenção.",
+          threat: "Nível de radiação subindo // Alarme crítico iminente"
+        }
+      }
+    };
+
+    // --- Simple WebAudio Preview ---
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(freq, duration = 0.22, type = "sawtooth", gainPeak = 0.08) {
+      if (!state.audioEnabled || state.muted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.65), now + duration);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak * state.master, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    // --- Mood Pad ---
+    const moodPad = document.getElementById("moodPad");
+    const moodPuck = document.getElementById("moodPuck");
+    const moodLabel = document.getElementById("moodLabel");
+    const moodCoords = document.getElementById("moodCoords");
+    let draggingMood = false;
+
+    function getMoodName(x, y) {
+      const mag = Math.hypot(x, y);
+      if (mag < 0.22) return "EQUILÍBRIO";
+      if (y < -0.25 && Math.abs(x) < 0.45) return "CALMO / ROTINA";
+      if (y > 0.25 && Math.abs(x) < 0.45) return "PÂNICO / CRISE";
+      if (x < -0.25) return "ISOLAMENTO / VAZIO";
+      if (x > 0.25 && y >= 0) return "TENSO / CAÇADA";
+      return "INQUIETO / PARANÓIA";
+    }
+
+    function setMoodFromClient(clientX, clientY) {
+      const rect = moodPad.getBoundingClientRect();
+      const r = rect.width / 2;
+      let dx = clientX - (rect.left + r);
+      let dy = clientY - (rect.top + r);
+      const dist = Math.hypot(dx, dy);
+      if (dist > r - 10) {
+        const scale = (r - 10) / dist;
+        dx *= scale;
+        dy *= scale;
+      }
+      state.moodX = +(dx / (r - 10)).toFixed(2);
+      state.moodY = +(dy / (r - 10)).toFixed(2);
+      renderMood();
+      playTone(180 + (state.moodX + 1) * 140 + (1 - state.moodY) * 90, 0.12, "triangle", 0.05);
+    }
+
+    function renderMood() {
+      const rect = moodPad.getBoundingClientRect();
+      const r = (rect.width || 220) / 2 - 10;
+      moodPuck.style.left = `${110 + state.moodX * r}px`;
+      moodPuck.style.top = `${110 + state.moodY * r}px`;
+      moodLabel.textContent = getMoodName(state.moodX, state.moodY);
+      moodCoords.textContent = `X: ${state.moodX.toFixed(2)} | Y: ${state.moodY.toFixed(2)}`;
+    }
+
+    moodPad.addEventListener("pointerdown", (e) => {
+      draggingMood = true;
+      moodPad.setPointerCapture(e.pointerId);
+      setMoodFromClient(e.clientX, e.clientY);
+    });
+    moodPad.addEventListener("pointermove", (e) => {
+      if (draggingMood) setMoodFromClient(e.clientX, e.clientY);
+    });
+    moodPad.addEventListener("pointerup", () => { draggingMood = false; });
+
+    // --- Layers ---
+    function renderLayers() {
+      const container = document.getElementById("layersList");
+      container.innerHTML = "";
+      state.layers.forEach((layer) => {
+        const row = document.createElement("div");
+        row.className = "layer-item";
+        row.innerHTML = `
+          <button class="layer-toggle ${layer.active ? "on" : ""}">${layer.active ? "ON" : "OFF"}</button>
+          <span class="layer-name">${layer.name}</span>
+          <input type="range" min="0" max="100" value="${Math.round(layer.vol * 100)}" />
+          <span class="mono panel-sub" style="min-width:34px; text-align:right;">${Math.round(layer.vol * 100)}%</span>
+        `;
+        const btn = row.querySelector(".layer-toggle");
+        const slider = row.querySelector("input[type='range']");
+        const label = row.querySelectorAll("span")[1];
+
+        btn.addEventListener("click", () => {
+          layer.active = !layer.active;
+          renderLayers();
+          if (layer.active) playTone(240, 0.1, "sine", 0.05);
+        });
+
+        slider.addEventListener("input", () => {
+          layer.vol = slider.value / 100;
+          label.textContent = `${slider.value}%`;
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    // --- SFX Grid ---
+    function renderSfx() {
+      const grid = document.getElementById("sfxGrid");
+      grid.innerHTML = "";
+      const filtered = state.sfx.filter((item) => {
+        const matchCat =
+          state.cat === "all" ||
+          (state.cat === "fav" && item.fav) ||
+          item.cat === state.cat;
+        const matchSearch = item.name.toLowerCase().includes(state.search.toLowerCase());
+        return matchCat && matchSearch;
+      });
+
+      filtered.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.className = "sfx-btn";
+        btn.innerHTML = `
+          <span class="sfx-cat">${item.fav ? "★ " : ""}${item.cat}</span>
+          <span class="sfx-name">${item.name}</span>
+        `;
+        btn.addEventListener("click", () => {
+          btn.classList.add("triggered");
+          setTimeout(() => btn.classList.remove("triggered"), 220);
+          document.getElementById("lastSfx").textContent = `Último: ${item.name}`;
+          playTone(item.freq, 0.24, "sawtooth", 0.08);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.cat = chip.dataset.cat;
+        renderSfx();
+      });
+    });
+
+    document.getElementById("sfxSearch").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderSfx();
+    });
+
+    document.getElementById("btnStinger").addEventListener("click", () => {
+      document.getElementById("lastSfx").textContent = "Último: STINGER ALERTA";
+      playTone(140, 0.35, "sawtooth", 0.12);
+      setTimeout(() => playTone(95, 0.4, "square", 0.1), 110);
+    });
+
+    // --- Topbar Controls ---
+    const btnPlayToggle = document.getElementById("btnPlayToggle");
+    const audioStatus = document.getElementById("audioStatus");
+    btnPlayToggle.addEventListener("click", () => {
+      state.audioEnabled = !state.audioEnabled;
+      if (state.audioEnabled) ensureAudio();
+      btnPlayToggle.textContent = state.audioEnabled ? "❚❚ ÁUDIO ATIVO" : "▶ ATIVAR ÁUDIO";
+      audioStatus.textContent = state.audioEnabled
+        ? "Áudio: Motor de preview WebAudio ativo"
+        : "Áudio: Simulação visual ativa (clique em ATIVAR ÁUDIO para som de teste)";
+    });
+
+    document.getElementById("masterVol").addEventListener("input", (e) => {
+      state.master = e.target.value / 100;
+    });
+
+    const btnPanic = document.getElementById("btnPanic");
+    btnPanic.addEventListener("click", () => {
+      state.muted = !state.muted;
+      btnPanic.classList.toggle("muted", state.muted);
+      btnPanic.textContent = state.muted ? "MUTADO (CLIQUE P/ VOLTAR)" : "■ PANIC MUTE";
+    });
+
+    document.getElementById("ambienceIntensity").addEventListener("input", (e) => {
+      state.intensity = e.target.value / 100;
+      document.getElementById("intensityVal").textContent = `${e.target.value}%`;
+    });
+
+    // --- Scenes ---
+    document.querySelectorAll(".scene-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".scene-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const sc = state.scenes[btn.dataset.scene];
+        if (!sc) return;
+        state.moodX = sc.moodX;
+        state.moodY = sc.moodY;
+        document.getElementById("ambienceSelect").value = sc.ambience;
+        document.getElementById("activeSceneTag").textContent = sc.title;
+        document.getElementById("sceneObjective").value = sc.objective;
+        document.getElementById("sceneThreat").value = sc.threat;
+        renderMood();
+        playTone(300, 0.15, "triangle", 0.06);
+      });
+    });
+
+    // --- Warden Tabs & Crew ---
+    document.querySelectorAll(".tab-btn").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    function renderCrew() {
+      const container = document.getElementById("tab-crew");
+      container.innerHTML = "";
+      state.crew.forEach((pc) => {
+        const card = document.createElement("div");
+        card.className = "crew-card";
+        const condHtml = pc.conds.map((c) => `<span class="cond-tag">${c}</span>`).join("");
+        card.innerHTML = `
+          <div class="crew-top">
+            <span class="crew-name">${pc.name}</span>
+            <span class="crew-class">${pc.role}</span>
+          </div>
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-label">HEALTH</div>
+              <div class="stat-val">${pc.hp}/${pc.maxHp}</div>
+              <div class="stat-actions">
+                <button class="mini-btn" data-d="hp:-2">-</button>
+                <button class="mini-btn" data-d="hp:2">+</button>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">STRESS</div>
+              <div class="stat-val" style="color:var(--accent-amber);">${pc.stress}</div>
+              <div class="stat-actions">
+                <button class="mini-btn" data-d="stress:-1">-</button>
+                <button class="mini-btn" data-d="stress:1">+</button>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">CONDIÇÃO</div>
+              <div class="stat-val" style="font-size:11px; color:var(--accent-red);">${pc.conds.length || "OK"}</div>
+              <div class="stat-actions">
+                <button class="mini-btn" data-d="cond:Panic">+Panic</button>
+              </div>
+            </div>
+          </div>
+          <div class="cond-tags">${condHtml || '<span class="panel-sub">Sem condições ativas</span>'}</div>
+        `;
+
+        card.querySelectorAll(".mini-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const [key, val] = b.dataset.d.split(":");
+            if (key === "hp") pc.hp = Math.max(0, Math.min(pc.maxHp, pc.hp + Number(val)));
+            if (key === "stress") pc.stress = Math.max(0, pc.stress + Number(val));
+            if (key === "cond" && !pc.conds.includes(val)) pc.conds.push(val);
+            renderCrew();
+          });
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // Init
+    renderMood();
+    renderLayers();
+    renderSfx();
+    renderCrew();
+  </script>
+</body>
+</html>

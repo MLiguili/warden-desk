@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warden Desk — Spike Técnico de Áudio (A5)</title>
+  <style>
+    body {
+      background: #090b0d;
+      color: #e6edf3;
+      font-family: "Inter", system-ui, sans-serif;
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    h1 { color: #f59e0b; font-size: 1.4rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+    button {
+      background: #161b20;
+      color: #e6edf3;
+      border: 1px solid #2a333d;
+      padding: 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { border-color: #f59e0b; }
+    button.primary { background: #f59e0b; color: #090b0d; border-color: #f59e0b; }
+    button.danger { background: #ef4444; color: #fff; border-color: #ef4444; }
+    pre {
+      background: #101418;
+      border: 1px solid #2a333d;
+      padding: 12px;
+      border-radius: 6px;
+      height: 320px;
+      overflow-y: auto;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Warden Desk — Spike Técnico Web Audio (H1–H7)</h1>
+  <p>Execute <code>uv run python spikes/audio-spike/generate_fixtures.py</code> antes e sirva esta pasta em <code>localhost</code>.</p>
+
+  <div class="grid">
+    <button id="btn-init" class="primary">1. Iniciar AudioContext</button>
+    <button id="btn-h1">H1: Crossfade Equal-Power (3s)</button>
+    <button id="btn-h2">H2: Loop Sem Emenda (10x)</button>
+    <button id="btn-h3">H3: Latência SFX (&lt; 50ms)</button>
+    <button id="btn-h4">H4: Polifonia (21 vozes)</button>
+    <button id="btn-h5" class="danger">H5: Panic Mute (&le; 100ms)</button>
+    <button id="btn-h6">H6: Soak Test (Toggle)</button>
+    <button id="btn-h7">H7: Calcular Orçamento RAM</button>
+    <button id="btn-dsp" class="primary">Rodar Validação DSP (H1/H2/H4/H5)</button>
+    <button id="btn-stop">Parar Loops</button>
+  </div>
+
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { AudioSpikeHarness, estimateKitMemoryMB } from "./spike-engine.js";
+    import { runDspValidationSuite } from "./dsp-validator.js";
+
+    const logEl = document.getElementById("log");
+    const log = (msg) => {
+      const ts = new Date().toLocaleTimeString();
+      logEl.textContent += `[${ts}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    const harness = new AudioSpikeHarness(log);
+
+    document.getElementById("btn-init").addEventListener("click", () => harness.init());
+    document.getElementById("btn-h1").addEventListener("click", () => harness.testCrossfadeH1(3.0));
+    document.getElementById("btn-h2").addEventListener("click", () => harness.testSeamlessLoopH2());
+    document.getElementById("btn-h3").addEventListener("click", () => harness.testSfxLatencyH3());
+    document.getElementById("btn-h4").addEventListener("click", () => harness.testPolyphonyH4());
+    document.getElementById("btn-h5").addEventListener("click", () => harness.testPanicMuteH5());
+    document.getElementById("btn-h6").addEventListener("click", () => harness.toggleSoakTestH6());
+    document.getElementById("btn-dsp").addEventListener("click", () => runDspValidationSuite(log));
+    document.getElementById("btn-stop").addEventListener("click", () => harness.stopLoops());
+    document.getElementById("btn-h7").addEventListener("click", () => {
+      const res = estimateKitMemoryMB(harness.ctx?.sampleRate || 48000);
+      log(`[H7] Tudo em AudioBuffer: ${res.allBuffersMB} MB | Híbrido Ativo (ADR-003): ${res.hybridBudgetMB} MB`);
+      log(`[H7] Detalhe (MB): ${JSON.stringify(res.breakdown)}`);
+    });
+  </script>
+</body>
+</html>

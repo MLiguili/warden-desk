@@ -1,0 +1,160 @@
+/* ============================================================================
+   WARDEN DESK — DESIGN TOKENS (v0.1)
+   Estética: Mothership Companion Dark (P&B alto contraste, pílulas 2px,
+   cápsulas de status) + Terminal Sci-Fi + Acento Dinâmico por Zona de Mood.
+
+   Base direta para o protótipo E7 e para o front-end da M1 (sem build step).
+   ============================================================================ */
+
+:root {
+  /* --------------------------------------------------------------------------
+     1. SUPERFÍCIES & BORDAS (evolução do mockup + Mothership Dark)
+     -------------------------------------------------------------------------- */
+  --bg-void: #000000;
+  --bg-panel: #0a0c0f;
+  --bg-card: #12151a;
+  --bg-card-hover: #1a1f27;
+  --bg-elevated: #161b22;
+
+  --border: #2a313b;
+  --border-bright: #5c6675;
+  --border-strong: #ffffff;
+
+  /* --------------------------------------------------------------------------
+     2. TIPOGRAFIA & CORES DE TEXTO (WCAG AA/AAA sobre fundo escuro)
+     -------------------------------------------------------------------------- */
+  --text-main: #ffffff;
+  --text-secondary: #cfd6e0;
+  --text-dim: #9aa4b2;
+  --text-muted: #687382;
+  --text-inverse: #000000;
+
+  --display: "Jost", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Escala Tipográfica (piso funcional ≥ 11px para leitura a 60 cm) */
+  --fs-xs: 11px;
+  --fs-sm: 11px;
+  --fs-base: 13px;
+  --fs-md: 14px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+
+  --lh-tight: 1.15;
+  --lh-base: 1.4;
+  --lh-relaxed: 1.55;
+
+  /* --------------------------------------------------------------------------
+     3. CORES SEMÂNTICAS FIXAS (herança do mockup + alto contraste)
+     -------------------------------------------------------------------------- */
+  --accent-white: #ffffff;
+  --accent-amber: #f59e0b;
+  --accent-amber-dim: rgba(245, 158, 11, 0.16);
+  --accent-cyan: #22d3ee;
+  --accent-cyan-dim: rgba(34, 211, 238, 0.16);
+  --accent-red: #ff3344;
+  --accent-red-dim: rgba(255, 51, 68, 0.20);
+  --accent-red-text: #fecaca;
+  --accent-green: #22c55e;
+  --accent-green-dim: rgba(34, 197, 94, 0.16);
+
+  /* --------------------------------------------------------------------------
+     4. PALETA DAS 9 ZONAS DE MOOD + MODO COMBATE (WCAG AA+)
+        Slugs padronizados em EN (alinhados ao api-contract.md e StateStore)
+     -------------------------------------------------------------------------- */
+  --mood-routine: #34d399;
+  --mood-routine-dim: rgba(52, 211, 153, 0.16);
+
+  --mood-mystery: #22d3ee;
+  --mood-mystery-dim: rgba(34, 211, 238, 0.16);
+
+  --mood-hunt: #f59e0b;
+  --mood-hunt-dim: rgba(245, 158, 11, 0.18);
+
+  --mood-panic: #fb7185;
+  --mood-panic-dim: rgba(251, 113, 133, 0.18);
+
+  --mood-horror: #c084fc;
+  --mood-horror-dim: rgba(192, 132, 252, 0.18);
+
+  --mood-tragedy: #60a5fa;
+  --mood-tragedy-dim: rgba(96, 165, 250, 0.18);
+
+  --mood-isolation: #94a3b8;
+  --mood-isolation-dim: rgba(148, 163, 184, 0.16);
+
+  --mood-paranoia: #facc15;
+  --mood-paranoia-dim: rgba(250, 204, 21, 0.18);
+
+  --mood-silence: #e2e8f0;
+  --mood-silence-dim: rgba(226, 232, 240, 0.12);
+
+  --mood-combat: #ff3344;
+  --mood-combat-dim: rgba(255, 51, 68, 0.22);
+
+  /* Acento dinâmico ativo (atualizado via atributo data-mood no <body>) */
+  --accent-mood: var(--mood-mystery);
+  --accent-mood-dim: var(--mood-mystery-dim);
+
+  /* --------------------------------------------------------------------------
+     5. ESPAÇAMENTO (escala base 4px)
+     -------------------------------------------------------------------------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* --------------------------------------------------------------------------
+     6. RAIOS E BORDAS (assinatura Mothership Companion)
+     -------------------------------------------------------------------------- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --bw-thin: 1px;
+  --bw-strong: 2px;
+
+  /* Alvo mínimo de toque/clique em controles de sessão (NF7) */
+  --hit-min: 32px;
+
+  /* --------------------------------------------------------------------------
+     7. MOVIMENTO & TRANSIÇÕES
+     -------------------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-mood: 600ms; /* Transição suave do tema dinâmico (400–800ms) */
+
+  /* --------------------------------------------------------------------------
+     8. CAMADAS (Z-INDEX) & SOMBRAS
+     -------------------------------------------------------------------------- */
+  --z-base: 1;
+  --z-presets: 20;
+  --z-drawer: 30;
+  --z-popover: 40;
+  --z-topbar: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+
+  --shadow-overlay: 0 18px 48px rgba(0, 0, 0, 0.78);
+}
+
+/* ============================================================================
+   TEMA DINÂMICO POR ZONA DE MOOD (aplicado em <body data-mood="...">)
+   ============================================================================ */
+[data-mood="routine"]   { --accent-mood: var(--mood-routine);   --accent-mood-dim: var(--mood-routine-dim); }
+[data-mood="mystery"]   { --accent-mood: var(--mood-mystery);   --accent-mood-dim: var(--mood-mystery-dim); }
+[data-mood="hunt"]      { --accent-mood: var(--mood-hunt);      --accent-mood-dim: var(--mood-hunt-dim); }
+[data-mood="panic"]     { --accent-mood: var(--mood-panic);     --accent-mood-dim: var(--mood-panic-dim); }
+[data-mood="horror"]    { --accent-mood: var(--mood-horror);    --accent-mood-dim: var(--mood-horror-dim); }
+[data-mood="tragedy"]   { --accent-mood: var(--mood-tragedy);   --accent-mood-dim: var(--mood-tragedy-dim); }
+[data-mood="isolation"] { --accent-mood: var(--mood-isolation); --accent-mood-dim: var(--mood-isolation-dim); }
+[data-mood="paranoia"]  { --accent-mood: var(--mood-paranoia);  --accent-mood-dim: var(--mood-paranoia-dim); }
+[data-mood="silence"]   { --accent-mood: var(--mood-silence);   --accent-mood-dim: var(--mood-silence-dim); }
+[data-mood="combat"],
+[data-combat="true"]    { --accent-mood: var(--mood-combat);    --accent-mood-dim: var(--mood-combat-dim); }
