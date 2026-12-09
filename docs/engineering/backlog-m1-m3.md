@@ -63,7 +63,7 @@
 | ID | Fatia / Tarefa | Camada | Dep. | Est. | Status |
 |---|---|---|---|---|---|
 | **M3-01** | Backend M3 (Campanhas, Tripulação DP9, Bestiário, Notas) | Backend | M1-02 | M | [x] |
-| **M3-02** | UI M3 (`ui/warden.js`: Painel recolhível, Cena/Notas, Tripulação, Bestiário) | Front-end | M2-02, M3-01 | G | [ ] |
+| **M3-02** | UI M3 (`ui/warden.js`: Painel recolhível, Cena/Notas, Tripulação, Bestiário) | Front-end | M2-02, M3-01 | G | [x] |
 
 ### Detalhamento & Critérios de Aceite — M3
 
@@ -71,6 +71,6 @@
   - **Escopo:** Endpoints REST para Campanhas, Tripulação (validação DP9 `stress >= 2`), Bestiário global (nasce vazio, busca `?q=`) e Notas de sessão.
   - **Aceite:** `tests/test_m3_warden.py` verde cobrindo CRUD, busca, `404` e `422` para `stress < 2`.
 
-- [ ] **M3-02 — UI M3 (`web/js/ui/warden.js`)**
+- [x] **M3-02 — UI M3 (`web/js/ui/warden.js`)**
   - **Escopo:** Painel lateral recolhível (`WARDEN ▸` / `◂ WARDEN`); Aba Cena & História (Objetivo/Ameaça sincronizados com preset + Notas com autosave `≤ 2 s` e badge `SALVANDO/SALVO/ERRO`); Aba Tripulação (cápsulas Mothership, steppers `+`/`−` sem modal, condições inline, último resultado de Pânico); Aba Bestiário (estado vazio, busca e CRUD inline).
   - **Aceite:** Todas as ações do painel persistem no SQLite e sobrevivem a F5 sem interromper o áudio.

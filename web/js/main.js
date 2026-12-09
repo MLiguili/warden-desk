@@ -11,6 +11,7 @@ import { PresetsUI } from "./ui/presets.js";
 import { SfxUI } from "./ui/sfx.js";
 import { showToast } from "./ui/toast.js";
 import { TopbarUI } from "./ui/topbar.js";
+import { WardenUI } from "./ui/warden.js";
 import { MoodWheelUI } from "./ui/wheel.js";
 
 /**
@@ -113,6 +114,7 @@ async function bootstrap() {
   });
 
   new ModalsUI({ store, engine, api });
+  const wardenUI = new WardenUI({ store, api });
 
   // Painel Warden recolhível
   const toggleWarden = () => {
@@ -132,12 +134,17 @@ async function bootstrap() {
   });
 
   try {
-    const [config, library, sessionState, presets] = await Promise.all([
-      api.getConfig(),
-      api.getLibrary(),
-      api.getSessionState(),
-      api.listPresets(),
-    ]);
+    const [config, library, sessionState, presets, campaigns, crew, bestiary, notes] =
+      await Promise.all([
+        api.getConfig(),
+        api.getLibrary(),
+        api.getSessionState(),
+        api.listPresets(),
+        api.listCampaigns(),
+        api.listCrew(),
+        api.listBestiary(),
+        api.listNotes(),
+      ]);
 
     engine.setConfig(config);
     engine.setLibrary(library);
@@ -153,6 +160,10 @@ async function bootstrap() {
       config,
       library,
       presets,
+      campaigns,
+      crew,
+      bestiary,
+      notes,
       recoveryMode,
       session: {
         ...sessionState,
@@ -185,6 +196,7 @@ async function bootstrap() {
   ambienceUI.render();
   sfxUI.render();
   presetsUI.render();
+  wardenUI.render();
 }
 
 bootstrap();

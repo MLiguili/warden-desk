@@ -1,0 +1,508 @@
+/**
+ * Módulo UI do Painel Lateral do Warden (M3 — Épico F):
+ * - Aba Cena & História (Objetivo/Ameaça sincronizados + Notas com autosave <= 2 s)
+ * - Aba Tripulação (DP9: Health, Wounds, Stress >= 2, Condições, Pânico sem modal)
+ * - Aba Bestiário (nasce vazio por direitos autorais; CRUD + busca)
+ */
+import { showToast } from "./toast.js";
+
+/**
+ * Controlador do painel lateral recolhível do Warden.
+ */
+export class WardenUI {
+  /**
+   * @param {{
+   *   store: import("../state-store.js").StateStore,
+   *   api: import("../api-client.js").ApiClient
+   * }} deps
+   */
+  constructor({ store, api }) {
+    this.store = store;
+    this.api = api;
+
+    this.autosaveBadge = document.getElementById("autosaveBadge");
+    this.sceneObjective = document.getElementById("sceneObjective");
+    this.sceneThreat = document.getElementById("sceneThreat");
+    this.sceneNotes = document.getElementById("sceneNotes");
+
+    this.crewFormContainer = document.getElementById("crewFormContainer");
+    this.crewList = document.getElementById("crewList");
+
+    this.bestiarySearch = document.getElementById("bestiarySearch");
+    this.bestiaryFormContainer = document.getElementById("bestiaryFormContainer");
+    this.bestiaryList = document.getElementById("bestiaryList");
+
+    this.showCrewForm = false;
+    this.showBestiaryForm = false;
+    this.editingCreatureId = null;
+
+    this._notesTimer = null;
+    this._presetTextTimer = null;
+    this._bestiaryTimer = null;
+
+    this._bindEvents();
+  }
+
+  /** Registra listeners das abas, autosave e formulários inline. @private */
+  _bindEvents() {
+    document.querySelectorAll(".w-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.wtab;
+        this.store.update({ activeWardenTab: target });
+        document.querySelectorAll(".w-tab").forEach((t) => t.classList.remove("is-active"));
+        document.querySelectorAll(".w-pane").forEach((p) => p.classList.remove("is-active"));
+        tab.classList.add("is-active");
+        document.getElementById(`wpane-${target}`)?.classList.add("is-active");
+      });
+    });
+
+    const onPresetSceneInput = () => {
+      const presetId = this.store.state.session.active_preset_id;
+      if (!presetId) return;
+      this._setAutosaveStatus("saving");
+      if (this._presetTextTimer) clearTimeout(this._presetTextTimer);
+      this._presetTextTimer = setTimeout(async () => {
+        try {
+          const updated = await this.api.updatePreset(presetId, {
+            scene_objective: this.sceneObjective.value,
+            scene_threat_clock: this.sceneThreat.value,
+          });
+          const nextPresets = this.store.state.presets.map((p) =>
+            p.id === presetId ? updated : p
+          );
+          this.store.update({ presets: nextPresets });
+          this._setAutosaveStatus("saved");
+        } catch {
+          this._setAutosaveStatus("error", () => onPresetSceneInput());
+        }
+      }, 900);
+    };
+
+    this.sceneObjective.addEventListener("input", onPresetSceneInput);
+    this.sceneThreat.addEventListener("input", onPresetSceneInput);
+
+    this.sceneNotes.addEventListener("input", () => this._scheduleNotesSave());
+
+    document.getElementById("btnToggleCrewForm").addEventListener("click", () => {
+      this.showCrewForm = !this.showCrewForm;
+      this._renderCrewForm();
+    });
+
+    document.getElementById("btnToggleBestiaryForm").addEventListener("click", () => {
+      this.editingCreatureId = null;
+      this.showBestiaryForm = !this.showBestiaryForm;
+      this._renderBestiaryForm();
+    });
+
+    this.bestiarySearch.addEventListener("input", (e) => {
+      const q = e.target.value;
+      if (this._bestiaryTimer) clearTimeout(this._bestiaryTimer);
+      this._bestiaryTimer = setTimeout(async () => {
+        try {
+          const items = await this.api.listBestiary(q);
+          this.store.update({ bestiary: items });
+        } catch (err) {
+          showToast(err.message || "Falha ao buscar no Bestiário.", "warn");
+        }
+      }, 200);
+    });
+
+    this.store.addEventListener("state:changed", () => this.render());
+  }
+
+  /** Atualiza o badge de autosave (`saving` | `saved` | `error`). @private */
+  _setAutosaveStatus(status, retryFn = null) {
+    this.autosaveBadge.classList.remove("is-saving", "is-error");
+    this.autosaveBadge.onclick = null;
+    if (status === "saving") {
+      this.autosaveBadge.classList.add("is-saving");
+      this.autosaveBadge.textContent = "● SALVANDO...";
+    } else if (status === "error") {
+      this.autosaveBadge.classList.add("is-error");
+      this.autosaveBadge.textContent = "! ERRO (TENTAR)";
+      this.autosaveBadge.style.cursor = "pointer";
+      if (retryFn) this.autosaveBadge.onclick = retryFn;
+    } else {
+      this.autosaveBadge.textContent = "● SALVO";
+      this.autosaveBadge.style.cursor = "default";
+    }
+  }
+
+  /** Agenda autosave das notas da sessão em <= 2 s (`1000 ms`). @private */
+  _scheduleNotesSave() {
+    this._setAutosaveStatus("saving");
+    if (this._notesTimer) clearTimeout(this._notesTimer);
+    this._notesTimer = setTimeout(() => this._saveNotesNow(), 1000);
+  }
+
+  /** Persiste a nota atual via `PUT /api/notes/{id}` ou `POST /api/notes`. @private */
+  async _saveNotesNow() {
+    const content = this.sceneNotes.value;
+    const notes = this.store.state.notes || [];
+    const current = notes.find((n) => n.is_current) || notes[0] || null;
+    const campaignId = this.store.state.session.active_campaign_id;
+
+    try {
+      let saved;
+      if (current) {
+        saved = await this.api.updateNote(current.id, { content });
+        const nextNotes = notes.map((n) => (n.id === saved.id ? saved : n));
+        this.store.update({ notes: nextNotes });
+      } else {
+        saved = await this.api.createNote({
+          campaign_id: campaignId,
+          title: "Sessão Atual",
+          content,
+          is_current: true,
+        });
+        this.store.update({ notes: [saved, ...notes] });
+      }
+      this._setAutosaveStatus("saved");
+    } catch {
+      this._setAutosaveStatus("error", () => this._saveNotesNow());
+    }
+  }
+
+  /** Renderiza todas as abas do Painel do Warden preservando foco em inputs ativos. */
+  render() {
+    this._renderSceneInputs();
+    this._renderCrewList();
+    this._renderBestiaryList();
+  }
+
+  /** Sincroniza campos da aba Cena & História quando não estão em edição. @private */
+  _renderSceneInputs() {
+    const { notes, presets, session } = this.store.state;
+    const activePreset = presets.find((p) => p.id === session.active_preset_id);
+    if (activePreset) {
+      if (document.activeElement !== this.sceneObjective) {
+        this.sceneObjective.value = activePreset.scene_objective || "";
+      }
+      if (document.activeElement !== this.sceneThreat) {
+        this.sceneThreat.value = activePreset.scene_threat_clock || "";
+      }
+    }
+
+    const currentNote = notes.find((n) => n.is_current) || notes[0];
+    if (currentNote && document.activeElement !== this.sceneNotes) {
+      this.sceneNotes.value = currentNote.content || "";
+    }
+  }
+
+  /** Renderiza formulário inline de novo tripulante. @private */
+  _renderCrewForm() {
+    this.crewFormContainer.innerHTML = "";
+    if (!this.showCrewForm) return;
+
+    const form = document.createElement("form");
+    form.className = "inline-form-card";
+    form.innerHTML = `
+      <div class="inline-form-grid">
+        <input class="field-input" name="name" placeholder="Nome *" required />
+        <input class="field-input" name="role_class" placeholder="Classe (ex.: Marine)" />
+        <input class="field-input" name="health_max" type="number" min="1" value="15" placeholder="Health Máx" />
+        <input class="field-input" name="wounds_max" type="number" min="1" value="2" placeholder="Wounds Máx" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--xs" data-cancel>CANCELAR</button>
+        <button type="submit" class="btn btn--primary btn--xs">SALVAR</button>
+      </div>
+    `;
+
+    form.querySelector("[data-cancel]").addEventListener("click", () => {
+      this.showCrewForm = false;
+      this._renderCrewForm();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const hpMax = Math.max(1, Number(fd.get("health_max") || 15));
+      const woundsMax = Math.max(1, Number(fd.get("wounds_max") || 2));
+      try {
+        const created = await this.api.createCrewMember({
+          campaign_id: this.store.state.session.active_campaign_id,
+          name: String(fd.get("name") || "").trim(),
+          role_class: String(fd.get("role_class") || "").trim(),
+          health: hpMax,
+          health_max: hpMax,
+          wounds: 0,
+          wounds_max: woundsMax,
+          stress: 2,
+          conditions: [],
+          last_panic_result: "",
+        });
+        this.showCrewForm = false;
+        this._renderCrewForm();
+        this.store.update({ crew: [...this.store.state.crew, created] });
+        showToast(`Tripulante "${created.name}" adicionado.`, "ok");
+      } catch (err) {
+        showToast(err.message || "Falha ao criar tripulante.", "warn");
+      }
+    });
+
+    this.crewFormContainer.appendChild(form);
+  }
+
+  /** Renderiza cards de Tripulação com cápsulas Mothership e steppers inline (DP9). @private */
+  _renderCrewList() {
+    if (document.activeElement && this.crewList.contains(document.activeElement)) {
+      return;
+    }
+
+    const crew = this.store.state.crew || [];
+    this.crewList.innerHTML = "";
+    if (crew.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Nenhum tripulante cadastrado nesta campanha.";
+      this.crewList.appendChild(empty);
+      return;
+    }
+
+    crew.forEach((pc) => {
+      const card = document.createElement("div");
+      card.className = "crew-card";
+      const condsHtml = (pc.conditions || [])
+        .map(
+          (c, idx) =>
+            `<span class="cond-pill">${c}<button type="button" data-rm-cond="${idx}" title="Remover">×</button></span>`
+        )
+        .join("");
+
+      card.innerHTML = `
+        <div class="crew-head">
+          <span class="crew-name">${pc.name}</span>
+          <div class="sfx-pad-meta">
+            <span class="crew-class">${pc.role_class || "Tripulante"}</span>
+            <button type="button" class="layer-remove" data-del-crew title="Excluir tripulante">×</button>
+          </div>
+        </div>
+        <div class="status-report-grid">
+          <div class="stat-unit">
+            <span class="stat-unit-label">HEALTH</span>
+            <div class="stat-capsule">${pc.health} / ${pc.health_max}</div>
+            <div class="stat-steppers">
+              <button type="button" class="stepper-btn" data-stat="health" data-d="-1">−</button>
+              <button type="button" class="stepper-btn" data-stat="health" data-d="1">+</button>
+            </div>
+          </div>
+          <div class="stat-unit">
+            <span class="stat-unit-label">WOUNDS</span>
+            <div class="stat-capsule">${pc.wounds} / ${pc.wounds_max}</div>
+            <div class="stat-steppers">
+              <button type="button" class="stepper-btn" data-stat="wounds" data-d="-1">−</button>
+              <button type="button" class="stepper-btn" data-stat="wounds" data-d="1">+</button>
+            </div>
+          </div>
+          <div class="stat-unit">
+            <span class="stat-unit-label">STRESS (MÍN 2)</span>
+            <div class="stat-capsule stat-capsule--stress">${pc.stress} / 2</div>
+            <div class="stat-steppers">
+              <button type="button" class="stepper-btn" data-stat="stress" data-d="-1">−</button>
+              <button type="button" class="stepper-btn" data-stat="stress" data-d="1">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="cond-row">
+          ${condsHtml}
+          <input class="panic-result-input cond-inline-input" placeholder="+ condição (Enter)" data-add-cond />
+        </div>
+        <input class="panic-result-input" value="${pc.last_panic_result || ""}" placeholder="Último resultado de Pânico..." data-panic-input />
+      `;
+
+      const applyPatch = async (patch) => {
+        try {
+          const updated = await this.api.patchCrewMember(pc.id, patch);
+          const nextCrew = this.store.state.crew.map((item) =>
+            item.id === pc.id ? updated : item
+          );
+          this.store.update({ crew: nextCrew });
+        } catch (err) {
+          showToast(err.message || "Falha ao atualizar tripulante.", "warn");
+        }
+      };
+
+      card.querySelectorAll(".stepper-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const stat = btn.dataset.stat;
+          const delta = Number(btn.dataset.d);
+          if (stat === "health") {
+            const next = Math.max(0, Math.min(pc.health_max, pc.health + delta));
+            applyPatch({ health: next });
+          } else if (stat === "wounds") {
+            const next = Math.max(0, Math.min(pc.wounds_max, pc.wounds + delta));
+            applyPatch({ wounds: next });
+          } else if (stat === "stress") {
+            const next = Math.max(2, pc.stress + delta);
+            if (next !== pc.stress) applyPatch({ stress: next });
+          }
+        });
+      });
+
+      card.querySelectorAll("[data-rm-cond]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.rmCond);
+          const nextConds = (pc.conditions || []).filter((_, i) => i !== idx);
+          applyPatch({ conditions: nextConds });
+        });
+      });
+
+      card.querySelector("[data-add-cond]").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target.value.trim()) {
+          e.preventDefault();
+          const nextConds = [...(pc.conditions || []), e.target.value.trim()];
+          e.target.value = "";
+          applyPatch({ conditions: nextConds });
+        }
+      });
+
+      let panicTimer = null;
+      card.querySelector("[data-panic-input]").addEventListener("input", (e) => {
+        const val = e.target.value;
+        if (panicTimer) clearTimeout(panicTimer);
+        panicTimer = setTimeout(() => applyPatch({ last_panic_result: val }), 600);
+      });
+
+      card.querySelector("[data-del-crew]").addEventListener("click", async () => {
+        if (!window.confirm(`Remover "${pc.name}" da tripulação?`)) return;
+        try {
+          await this.api.deleteCrewMember(pc.id);
+          this.store.update({
+            crew: this.store.state.crew.filter((item) => item.id !== pc.id),
+          });
+        } catch (err) {
+          showToast(err.message || "Falha ao remover tripulante.", "warn");
+        }
+      });
+
+      this.crewList.appendChild(card);
+    });
+  }
+
+  /** Renderiza formulário inline de criação/edição no Bestiário. @private */
+  _renderBestiaryForm(creature = null) {
+    this.bestiaryFormContainer.innerHTML = "";
+    if (!this.showBestiaryForm) return;
+
+    const form = document.createElement("form");
+    form.className = "inline-form-card";
+    form.innerHTML = `
+      <div class="inline-form-grid">
+        <input class="field-input" name="name" placeholder="Nome *" value="${creature?.name || ""}" required />
+        <input class="field-input" name="creature_type" placeholder="Tipo" value="${creature?.creature_type || ""}" />
+        <input class="field-input" name="combat" type="number" placeholder="Combat" value="${creature?.combat ?? 40}" />
+        <input class="field-input" name="instinct" type="number" placeholder="Instinct" value="${creature?.instinct ?? 50}" />
+        <input class="field-input" name="health_max" type="number" min="1" placeholder="Health" value="${creature?.health_max ?? 20}" />
+        <input class="field-input" name="wounds_max" type="number" min="1" placeholder="Wounds" value="${creature?.wounds_max ?? 2}" />
+      </div>
+      <input class="field-input" name="damage" placeholder="Dano (ex.: 2d10 Garras)" value="${creature?.damage || ""}" />
+      <textarea class="field-input" name="tactical_behavior" rows="2" placeholder="Comportamento tático e notas...">${creature?.tactical_behavior || ""}</textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--xs" data-cancel>CANCELAR</button>
+        <button type="submit" class="btn btn--primary btn--xs">${creature ? "ATUALIZAR" : "ADICIONAR"}</button>
+      </div>
+    `;
+
+    form.querySelector("[data-cancel]").addEventListener("click", () => {
+      this.showBestiaryForm = false;
+      this.editingCreatureId = null;
+      this._renderBestiaryForm();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const payload = {
+        name: String(fd.get("name") || "").trim(),
+        creature_type: String(fd.get("creature_type") || "").trim(),
+        combat: Number(fd.get("combat") || 0),
+        instinct: Number(fd.get("instinct") || 0),
+        health_max: Math.max(1, Number(fd.get("health_max") || 10)),
+        wounds_max: Math.max(1, Number(fd.get("wounds_max") || 1)),
+        damage: String(fd.get("damage") || ""),
+        tactical_behavior: String(fd.get("tactical_behavior") || ""),
+        notes: "",
+      };
+
+      try {
+        if (this.editingCreatureId) {
+          const updated = await this.api.updateCreature(this.editingCreatureId, payload);
+          this.store.update({
+            bestiary: this.store.state.bestiary.map((c) =>
+              c.id === this.editingCreatureId ? updated : c
+            ),
+          });
+          showToast(`Criatura "${updated.name}" atualizada.`, "ok");
+        } else {
+          const created = await this.api.createCreature(payload);
+          this.store.update({ bestiary: [...this.store.state.bestiary, created] });
+          showToast(`Criatura "${created.name}" adicionada.`, "ok");
+        }
+        this.showBestiaryForm = false;
+        this.editingCreatureId = null;
+        this._renderBestiaryForm();
+      } catch (err) {
+        showToast(err.message || "Falha ao salvar criatura.", "warn");
+      }
+    });
+
+    this.bestiaryFormContainer.appendChild(form);
+  }
+
+  /** Renderiza os cards do Bestiário (vazio por padrão — F3). @private */
+  _renderBestiaryList() {
+    const list = this.store.state.bestiary || [];
+    this.bestiaryList.innerHTML = "";
+
+    if (list.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Nenhuma criatura cadastrada. Use + CRIATURA para criar seu bestiário.";
+      this.bestiaryList.appendChild(empty);
+      return;
+    }
+
+    list.forEach((b) => {
+      const card = document.createElement("div");
+      card.className = "bestiary-card";
+      card.innerHTML = `
+        <div class="crew-head">
+          <span class="crew-name">${b.name}</span>
+          <div class="sfx-pad-meta">
+            <span class="crew-class">${b.creature_type || "Criatura"}</span>
+            <button type="button" class="btn btn--xs" data-edit-creature>EDITAR</button>
+            <button type="button" class="layer-remove" data-del-creature title="Excluir">×</button>
+          </div>
+        </div>
+        <div class="bestiary-stats">
+          <span class="stat-badge">CMB ${b.combat}</span>
+          <span class="stat-badge">INS ${b.instinct}</span>
+          <span class="stat-badge">HP ${b.health_max} (${b.wounds_max} W)</span>
+          <span class="stat-badge">DMG ${b.damage || "—"}</span>
+        </div>
+        <div class="module-meta">${b.tactical_behavior || "Sem notas táticas."}</div>
+      `;
+
+      card.querySelector("[data-edit-creature]").addEventListener("click", () => {
+        this.editingCreatureId = b.id;
+        this.showBestiaryForm = true;
+        this._renderBestiaryForm(b);
+      });
+
+      card.querySelector("[data-del-creature]").addEventListener("click", async () => {
+        if (!window.confirm(`Remover "${b.name}" do Bestiário?`)) return;
+        try {
+          await this.api.deleteCreature(b.id);
+          this.store.update({
+            bestiary: this.store.state.bestiary.filter((item) => item.id !== b.id),
+          });
+        } catch (err) {
+          showToast(err.message || "Falha ao remover criatura.", "warn");
+        }
+      });
+
+      this.bestiaryList.appendChild(card);
+    });
+  }
+}
