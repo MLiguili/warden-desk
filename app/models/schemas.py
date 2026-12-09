@@ -240,6 +240,7 @@ class SessionStateDTO(BaseModel):
     stinger_asset_id: str | None = None
     is_paused: bool = False
     is_panic_muted: bool = False
+    fallback_notes: list[str] = Field(default_factory=list)
     updated_at: datetime
 
 
