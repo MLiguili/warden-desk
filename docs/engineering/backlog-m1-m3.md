@@ -9,7 +9,7 @@
 
 | ID | Fatia / Tarefa | Camada | Dep. | Est. | Status |
 |---|---|---|---|---|---|
-| **M1-01** | Infra & Preparação de Áudio (`scripts/prepare_audio.py`) | Scripts / Infra | — | M | [ ] |
+| **M1-01** | Infra & Preparação de Áudio (`scripts/prepare_audio.py`) | Scripts / Infra | — | M | [x] |
 | **M1-02** | Backend M1 (SQLite/SQLModel, Config, Catálogo, Streaming seguro) | Backend | M1-01 | G | [ ] |
 | **M1-03** | Front-end Base (`tokens.css`, `base/layout/components.css`, `index.html`) | Front-end | — | M | [ ] |
 | **M1-04** | Motor Web Audio (`audio-engine/*` com proteções ADR-003) | Áudio / JS | M1-02 | G | [ ] |
@@ -17,7 +17,7 @@
 
 ### Detalhamento & Critérios de Aceite — M1
 
-- [ ] **M1-01 — Infra & Preparação de Áudio (`scripts/prepare_audio.py`)**
+- [x] **M1-01 — Infra & Preparação de Áudio (`scripts/prepare_audio.py`)**
   - **Escopo:** Aplicar melhorias P0/P1 da POC 3 (`--trim-silence` com dupla inversão, True Peak `-2.0 dBTP`, tratamento SFX `< 3 s` com `apad=pad_dur=3`, `-vn` em todos comandos FFmpeg, `--loop-crossfade` com WAV intermediário + 2 inputs, medição real pós-encode, `infer_zone_id`, `clean_title`, `ManifestDraftBuilder` com TASL CC-BY 4.0, `gain_db` e leitura de `sources_metadata.json`).
   - **Aceite:** Testes unitários em `tests/test_prepare_audio.py` 100% verdes cobrindo CLI, filtros FFmpeg e geração TASL do `library.yaml`.
 
