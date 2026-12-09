@@ -205,6 +205,22 @@ class FavoriteResponse(BaseModel):
     is_favorite: bool
 
 
+class ClientLogRequest(BaseModel):
+    """Payload de registro de erro/evento do front-end para `data/warden_desk.log`."""
+
+    level: Literal["error", "warn", "info"] = "error"
+    source: str = Field(default="window", max_length=64)
+    message: str = Field(min_length=1, max_length=1000)
+    stack: str | None = Field(default=None, max_length=4000)
+    url: str | None = Field(default=None, max_length=300)
+
+
+class ClientLogResponse(BaseModel):
+    """Confirmação de recebimento de log do navegador."""
+
+    accepted: bool = True
+
+
 class SessionStateDTO(BaseModel):
     """Snapshot do estado desejado da sessão (ADR-006 / NF6)."""
 

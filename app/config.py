@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     port: int = Field(default=8420, ge=1024, le=65535)
     audio_dir: Path = Path("./audio-library")
     db_path: Path = Path("./data/warden_desk.db")
+    log_path: Path = Path("./data/warden_desk.log")
     crossfade_seconds: float = Field(default=3.0, ge=2.0, le=4.0)
     combat_crossfade_seconds: float = Field(default=1.2, ge=0.2, le=1.5)
     stinger_duck_enabled: bool = True

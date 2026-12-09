@@ -212,4 +212,28 @@ export class ApiClient {
       body: JSON.stringify(data),
     });
   }
+
+  /**
+   * Envia um erro/evento do navegador para registro em `data/warden_desk.log`.
+   * Nunca lança exceção para evitar loops recursivos de erro.
+   * @param {{ level?: "error"|"warn"|"info", source?: string, message: string, stack?: string, url?: string }} payload
+   */
+  async sendClientLog(payload) {
+    try {
+      await fetch(`${this.baseUrl}/logs/client`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          level: payload.level || "error",
+          source: String(payload.source || "window").slice(0, 64),
+          message: String(payload.message || "Erro desconhecido").slice(0, 1000),
+          stack: payload.stack ? String(payload.stack).slice(0, 4000) : null,
+          url: payload.url ? String(payload.url).slice(0, 300) : window.location.pathname,
+        }),
+        keepalive: true,
+      });
+    } catch {
+      // Silencioso para não gerar recursão de erro
+    }
+  }
 }

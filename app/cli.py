@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import threading
 import time
 import webbrowser
@@ -10,6 +11,7 @@ import webbrowser
 import uvicorn
 
 from app.config import get_settings
+from app.logging_config import close_log_handlers, configure_logging
 
 
 def _open_browser_delayed(url: str, delay_sec: float = 0.8) -> None:
@@ -27,9 +29,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Sobe o Uvicorn com as configurações do `.env`."""
+    """Sobe o Uvicorn com as configurações do `.env` e encerramento limpo."""
     args = parse_args()
     settings = get_settings()
+    logger = configure_logging(settings.log_path)
+
     reload_enabled = args.reload or settings.reload
     should_open = settings.auto_open_browser and not args.no_browser
 
@@ -37,12 +41,17 @@ def main() -> None:
     if should_open:
         threading.Thread(target=_open_browser_delayed, args=(url,), daemon=True).start()
 
-    uvicorn.run(
-        "app.main:app",
-        host=settings.host,
-        port=settings.port,
-        reload=reload_enabled,
-    )
+    try:
+        uvicorn.run(
+            "app.main:app",
+            host=settings.host,
+            port=settings.port,
+            reload=reload_enabled,
+        )
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        logger.info("Servidor interrompido pelo usuário (CTRL+C).")
+    finally:
+        close_log_handlers()
 
 
 if __name__ == "__main__":

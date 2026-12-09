@@ -38,6 +38,43 @@ async function bootstrap() {
   const store = new StateStore();
   const engine = new AudioEngine();
 
+  // Telemetria de erros JS/Web Audio para `data/warden_desk.log` (Issue #3)
+  let isReportingClientError = false;
+  const reportClientError = (payload) => {
+    if (isReportingClientError) return;
+    isReportingClientError = true;
+    api.sendClientLog(payload).finally(() => {
+      isReportingClientError = false;
+    });
+  };
+
+  window.addEventListener("error", (event) => {
+    reportClientError({
+      level: "error",
+      source: "window.onerror",
+      message: event.message || "Erro não tratado de JavaScript",
+      stack: event.error?.stack || `${event.filename || ""}:${event.lineno || 0}:${event.colno || 0}`,
+    });
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason;
+    reportClientError({
+      level: "error",
+      source: "unhandledrejection",
+      message: reason?.message || String(reason || "Promise rejeitada sem tratamento"),
+      stack: reason?.stack || null,
+    });
+  });
+
+  engine.addEventListener("engine:assetError", (event) => {
+    reportClientError({
+      level: "warn",
+      source: "engine:assetError",
+      message: `${event.detail?.assetId || "asset"}: ${event.detail?.reason || "Falha de áudio"}`,
+    });
+  });
+
   let syncDebounceTimer = null;
 
   /** Persiste o snapshot da sessão no backend SQLite. */
