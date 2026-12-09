@@ -3,22 +3,23 @@
 | Campo | Valor |
 |---|---|
 | **Projeto** | Warden Desk — Sound Manager & Mothership Cockpit |
-| **Branch avaliada** | `feat/mvp-m1-m3` |
+| **Branch avaliada** | `feat/mvp-m1-m3` (1ª bateria) → **`fix/qa-mvp` (reteste de Release Gate)** |
 | **Data da auditoria** | 2026-12-09 |
 | **Ambiente de teste** | Windows · Python 3.12.10 (`uv`) · Chromium 145.0.7632.6 (Playwright) |
-| **Fontes de áudio testadas** | Kit real POC (`C:\Audio\warden-poc-kit\processed`), pasta inexistente, pasta vazia e kit completo temporário com asset ausente e *path traversal* |
+| **Fontes de áudio testadas** | Kit real POC (`C:\Audio\warden-poc-kit\processed`), **Kit Completo M0 (`C:\Audio\warden-kit-m0\processed`, 56 áudios)**, pasta inexistente, pasta vazia e fixture com asset ausente e *path traversal* |
 | **Critérios de aceite** | `docs/PRD-v2-warden-desk.md` (§4, §5, §8) · `docs/design/estados.md` · `docs/design/spec-roda-mood.md` · `docs/architecture/api-contract.md` · `docs/engineering/backlog-m1-m3.md` · `docs/engineering/padroes-e-dod.md` |
 
 ---
 
 ## 1. Veredito de Release
 
-> **VEREDITO: `REPROVADO (requer correção antes do merge na main)`**
+> **VEREDITO ATUAL (`fix/qa-mvp`): `APROVADO COM RESSALVAS`**  
+> *(Veredito inicial na `feat/mvp-m1-m3` era `REPROVADO`; todos os bloqueadores e itens do pacote Release Gate `BUG-01` a `BUG-08` foram corrigidos e validados como `PASS` no reteste com o Kit Completo M0. Permanecem apenas os itens `BUG-09` a `BUG-11` de severidade `P2`, formalmente adiados pelo PM para a Fase 2.)*
 
 ### Justificativa Objetiva
-O MVP apresenta uma arquitetura limpa, sólida na camada de backend (`17/17` testes `pytest` verdes, `0` erros de `ruff check`/`ruff format`, streaming HTTP `206` funcional, proteção contra *path traversal* via YAML/API, zero cores hex literais fora de `web/css/tokens.css`, zero scroll no Sound Manager em `1366×768` e `1920×1080`, contraste WCAG AA ≥ 4.5:1 em todos os controles visíveis e recuperação pós-F5 em `71,3 ms`).
+Na revalidação da branch `fix/qa-mvp` com o **Kit Completo M0 (`56` áudios `.ogg`, `0` erros e `0` avisos na biblioteca)**, a suíte automatizada subiu para `18/18` testes `pytest` verdes (`0` erros de `ruff check`/`ruff format`, zero hex literais fora de `web/css/tokens.css`). No navegador Chromium real (`1366×768` e `1920×1080`), os bugs `BUG-01` (P0), `BUG-02`–`BUG-05` (P1) e `BUG-06`–`BUG-08` (P2) foram integralmente sanados, resultando em `0` erros de console/página/HTTP, `0` alvos de clique `< 32 px` no Sound Manager, barra de presets e Painel do Warden, e manutenção de **zero scroll** na área do Sound Manager em `1366×768` (painel aberto e recolhido).
 
-Contudo, a bateria E2E em navegador real e os testes de casos de borda revelaram **1 bug bloqueador (P0)** — exceção não tratada de Web Audio (`NotSupportedError`) no canal de camadas em `ambience-mixer.js` — e **4 bugs altos (P1)** que afetam diretamente critérios de aceite do PRD v2 (condição inline invisível na aba Tripulação, alvos de clique `< 32 px` violando NF7, ausência de *clamp* ao reduzir `health_max`/`wounds_max` em `PATCH /api/crew/{id}` e toasts cobrindo/interceptando cliques no botão `STINGER`). Recomenda-se corrigir o P0 e os P1s antes do merge na `main` e da sessão piloto.
+As ressalvas restringem-se exclusivamente aos 3 itens `P2` adiados para a Fase 2 (`BUG-09`: detalhamento de warnings/órfãos no Modal T6; `BUG-10`: microcopy/ícone secundário dos Estados #2, #5, #6, #7; `BUG-11`: `window.prompt`/`window.confirm` nativos) e aos cuidados operacionais pré-mesa listados na Seção 4 (Soak Test H6/NF5 de longa duração e validação física nas caixas de som).
 
 ---
 
@@ -195,12 +196,48 @@ Contudo, a bateria E2E em navegador real e os testes de casos de borda revelaram
 
 Antes de levar o **Warden Desk** para uma sessão real de *Mothership* (≥ 3 h), validar os seguintes pontos:
 
-- [ ] **Corrigir `BUG-01` (P0):** Aplicar cancelamento seguro de automação (`cancelAndHoldAtTime` / helper de `dsp-utils.js`) ao atualizar volume de camada ativa em `ambience-mixer.js:231`.
-- [ ] **Corrigir `BUG-02` (P1):** Permitir atualização da lista de condições da tripulação em `warden.js` mesmo quando o foco estiver no input `[data-add-cond]` (ex.: atualizar apenas as tags ou limpar/re-focar preservando estado).
-- [ ] **Corrigir `BUG-03` (P1):** Elevar `min-height`/`min-width` dos controles de sessão frequentes (`.fav-star` área clicável ≥ `32×32`, `.layer-toggle`, `.layer-remove`, `#btnPresetActions`, `.btn--sm`, `.chip`) para cumprir `NF7` (`≥ 32 px`).
-- [ ] **Corrigir `BUG-04` (P1):** Garantir *clamp* de `health` e `wounds` em `PATCH /api/crew/{id}` mesmo quando apenas `health_max` ou `wounds_max` forem reduzidos.
-- [ ] **Corrigir `BUG-05` (P1):** Reposicionar `.toast-stack` (ex.: canto superior direito abaixo da Topbar/Presets ou canto inferior direito sobre área vazia, ou `pointer-events: none` sem cobrir `#btnStinger`) para nunca bloquear o botão de Stinger.
-- [ ] **Completar conteúdo de áudio real (`PRD §6`):** O kit atual em `C:\Audio\warden-poc-kit\processed` possui apenas `7` assets (música apenas na zona `paranoia`, `environments: []`, sem `stinger`, e todos os créditos como `TODO`). Preencher as 9 zonas + combate (`≥ 20` faixas), `≥ 3` ambientes com variantes, `≥ 9` elementos, `≥ 3` camadas, `≥ 15` SFX + `≥ 2` stingers e créditos TASL reais.
-- [ ] **Normalização de Loudness (`NF9`):** Garantir que todos os novos assets passem por `scripts/prepare_audio.py` (`-16 LUFS` música/ambiente, `-14 LUFS` SFX, True Peak `-2.0 dBTP`).
-- [ ] **Executar Soak Test (`NF5` / `H6`):** Rodar sessão contínua no Chrome/Edge com o kit completo por 1 h–4 h monitorando `JS Heap` e ausência de vazamentos, cliques ou silêncio inesperado.
+- [x] **Corrigir `BUG-01` (P0):** Cancelamento seguro de automação aplicado em `ambience-mixer.js` (`PASS` no reteste da `fix/qa-mvp`).
+- [x] **Corrigir `BUG-02` (P1):** Condições inline da tripulação renderizam imediatamente após `Enter` sem perder foco em `warden.js` (`PASS` no reteste da `fix/qa-mvp`).
+- [x] **Corrigir `BUG-03` (P1):** Alvos de clique `≥ 32 px` validados (`0` alvos `< 32 px`) mantendo zero scroll no Sound Manager em `1366×768` (`PASS` no reteste da `fix/qa-mvp`).
+- [x] **Corrigir `BUG-04` (P1):** *Clamp* automático de `health` e `wounds` em `PATCH /api/crew/{id}` coberto por teste automatizado e validado na API (`PASS` no reteste da `fix/qa-mvp`).
+- [x] **Corrigir `BUG-05` (P1):** `.toast-stack` reposicionado para o topo direito, sem interceptar cliques no botão `STINGER` (`PASS` no reteste da `fix/qa-mvp`).
+- [x] **Completar conteúdo de áudio real (`PRD §6`):** Kit Completo M0 disponível em `C:\Audio\warden-kit-m0\processed` com `56/56` assets disponíveis, `10` zonas populadas (2 faixas cada), `3` ambientes com variantes/elementos, `3` camadas livres, `15` SFX + `2` stingers, `0` erros e `0` avisos.
+- [ ] **Normalização de Loudness (`NF9`):** Confirmar via inspeção auditiva/relatório de geração do Kit M0 se os níveis entre zonas, ambientes e SFX estão equilibrados para a mesa.
+- [ ] **Executar Soak Test (`NF5` / `H6`):** Rodar sessão contínua no Chrome/Edge com o Kit Completo M0 por 1 h–4 h monitorando `JS Heap` e ausência de vazamentos, cliques ou silêncio inesperado.
 - [ ] **Validação física pré-mesa:** Testar na saída de áudio real (caixas ligadas ao notebook em `1366×768`), validar níveis de Panic Mute (`≤ 100 ms`), criar os presets da aventura piloto e fazer backup de `data/warden_desk.db` antes da sessão.
+
+---
+
+## 5. Reteste da Branch `fix/qa-mvp`
+
+### 5.1 Sanidade Automatizada e Kit Completo M0
+- **Branch testada:** `fix/qa-mvp` (sem alterações em arquivos de produção durante o QA).
+- **Testes automatizados (`.venv\Scripts\pytest.exe -v`):** **`18 passed`** em `6.44s` (incluindo o novo teste `test_crew_patch_clamps_health_and_wounds_when_max_reduced`).
+- **Lint e formatação (`.venv\Scripts\ruff.exe check .` e `format --check .`):** `All checks passed!` · `27 files already formatted` · `0` hex literais fora de `web/css/tokens.css`.
+- **Servidor real (`WARDEN_AUDIO_DIR=C:\Audio\warden-kit-m0\processed`):** `GET /api/health` (`audio_dir_ok: true`, `db_ok: true`); `GET /api/library` carregou **`56 / 56`** assets disponíveis (`0` erros, `0` avisos), `10` zonas com `2` faixas cada, `3` ambientes (`cargo_freighter`, `orbital_station`, `hostile_surface`), `3` camadas, `15` SFX e `2` stingers.
+- **Saúde E2E no Chromium 145:** `0` `console.error`, `0` `pageerror`, `0` respostas HTTP `>= 400`.
+
+### 5.2 Tabela de Reteste (`BUG-01` a `BUG-08`)
+
+| ID | Sev. | Escopo | Status | Evidência Observada na Branch `fix/qa-mvp` |
+|---|---|---|---|---|
+| **`BUG-01`** | **P0** | Slider de camada livre durante fade-in de `0,5 s` | `PASS` | Adicionadas camadas nos slots 1 e 2 e disparados múltiplos eventos `input` (`35`, `85`, `15`, `60`, `25`, `75`, `45`) imediatamente dentro da janela de `0,5 s`: **`0` `NotSupportedError` / `0` `pageerror`**. |
+| **`BUG-02`** | **P1** | Condição inline (`Enter`) na aba Tripulação | `PASS` | Com foco mantido no `<input data-add-cond>`, `Enter` em `"Sangrando"` e `"Paranoico"` renderizou imediatamente `1` e depois `2` pílulas `.cond-pill`; clique em `×` removeu imediatamente (`count: 1`) sem perder foco nem exigir F5 (`retest_03_crew_1366.png`). |
+| **`BUG-03`** | **P1** | Alvos de clique `≥ 32 px` e zero scroll em `1366×768` | `PASS` | **`0`** alvos `< 32 px` no Sound Manager, Topbar, barra de presets e Painel Warden nas 4 combinações (`1366×768` e `1920×1080`, aberto e recolhido); **`0`** scroll horizontal/vertical no `document` e `.sound-manager` (`retest_06`, `retest_07`, `retest_08`). |
+| **`BUG-04`** | **P1** | Clamp em `PATCH /api/crew/{id}` ao reduzir máx. | `PASS` | Tripulante criado com `health=10/10, wounds=2/2`. `PATCH {"health_max": 5}` retornou `health=5, health_max=5`; `PATCH {"wounds_max": 1}` retornou `wounds=1, wounds_max=1`; `PATCH {"stress": 1}` retornou `422`. |
+| **`BUG-05`** | **P1** | Toast não intercepta clique no botão `STINGER` | `PASS` | `.toast-stack` movido para o topo direito (`top: 92, left: 1091`), sem interseção com `#btnStinger` (`rectsOverlap: false`). `elementFromPoint(48, 730)` atingiu `btnStinger` e o clique disparou `ÚLTIMO: STINGER DE TERROR INDUSTRIAL (DUCK −6DB)` (`retest_02_toast_stinger_1366.png`). |
+| **`BUG-06`** | **P2** | Banner pós-F5 exibe rótulo em PT-BR | `PASS` | Após `F5`, `#systemBannerText` exibiu `SESSÃO ANTERIOR RESTAURADA (01. NOVA CENA · ROTINA) — CLIQUE PARA RETOMAR O ÁUDIO.` e `... · MISTÉRIO)` sem slugs em inglês (`retest_05_post_f5_ptbr_1366.png`). |
+| **`BUG-07`** | **P2** | Sem quebra de linha em `STRESS (MÍN 2)` e `.crew-class` | `PASS` | Em `1366×768`, `STRESS (MÍN 2)` manteve `14 px` (1 linha) e cápsulas alinhadas em `top: 281.6 px` (`HEALTH`, `WOUNDS`, `STRESS`); no Bestiário, badge `Apex Alien` manteve `1` linha (`white-space: nowrap`) (`retest_03`, `retest_04`). |
+| **`BUG-08`** | **P2** | Puck em `SILÊNCIO` não oculta texto central | `PASS` | Na zona `silence`, o puck renderiza como anel vazado (`r=26`, `fill="none"`, `stroke="var(--mood-silence)"`) ao redor da palavra `SILÊNCIO`, mantendo legibilidade total (`retest_01_silence_puck_1366.png`). |
+
+### 5.3 Revalidação de Layout e Ergonomia (`fix/qa-mvp`)
+
+| Configuração | Viewport (`scrollW×scrollH`) | Sound Manager (`scrollW×scrollH`) | Zero Scroll (`1366×768`) | Textos Cortados | Alvos `< 32 px` (SM + Presets + Topbar + Warden) |
+|---|---|---|---|---|---|
+| **`1366×768` · Warden Aberto** | `1366×768` (`0` overflow) | `1022×686` (`0` overflow) | `PASS` | `0` | **`0`** |
+| **`1366×768` · Warden Recolhido** | `1366×768` (`0` overflow) | `1326×686` (`0` overflow) | `PASS` | `0` | **`0`** |
+| **`1920×1080` · Warden Aberto** | `1920×1080` (`0` overflow) | `1500×998` (`0` overflow) | `PASS` | `0` | **`0`** |
+| **`1920×1080` · Warden Recolhido** | `1920×1080` (`0` overflow) | `1880×998` (`0` overflow) | `PASS` | `0` | **`0`** |
+
+### 5.4 Itens Adiados para a Fase 2 (Decisão do PM)
+Os itens **`BUG-09`**, **`BUG-10`** e **`BUG-11`** (todos `P2`, sem impacto em estabilidade, segurança, áudio ou usabilidade principal de mesa) foram formalmente postergados pelo PM para o backlog da Fase 2 e não bloqueiam o merge da `fix/qa-mvp` na `main` nem a sessão piloto.
