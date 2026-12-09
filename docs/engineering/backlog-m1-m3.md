@@ -62,12 +62,12 @@
 
 | ID | Fatia / Tarefa | Camada | Dep. | Est. | Status |
 |---|---|---|---|---|---|
-| **M3-01** | Backend M3 (Campanhas, Tripulação DP9, Bestiário, Notas) | Backend | M1-02 | M | [ ] |
+| **M3-01** | Backend M3 (Campanhas, Tripulação DP9, Bestiário, Notas) | Backend | M1-02 | M | [x] |
 | **M3-02** | UI M3 (`ui/warden.js`: Painel recolhível, Cena/Notas, Tripulação, Bestiário) | Front-end | M2-02, M3-01 | G | [ ] |
 
 ### Detalhamento & Critérios de Aceite — M3
 
-- [ ] **M3-01 — Backend M3 (`/api/campaigns*`, `/api/crew*`, `/api/bestiary*`, `/api/notes*`)**
+- [x] **M3-01 — Backend M3 (`/api/campaigns*`, `/api/crew*`, `/api/bestiary*`, `/api/notes*`)**
   - **Escopo:** Endpoints REST para Campanhas, Tripulação (validação DP9 `stress >= 2`), Bestiário global (nasce vazio, busca `?q=`) e Notas de sessão.
   - **Aceite:** `tests/test_m3_warden.py` verde cobrindo CRUD, busca, `404` e `422` para `stress < 2`.
 
