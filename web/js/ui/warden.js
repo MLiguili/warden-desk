@@ -244,9 +244,43 @@ export class WardenUI {
     this.crewFormContainer.appendChild(form);
   }
 
+  /**
+   * Atualiza apenas as pílulas de condição de um card preservando foco no input inline (BUG-02).
+   * @param {HTMLElement} card - Elemento do card do tripulante.
+   * @param {string} crewId - ID do tripulante.
+   * @param {(patch: object) => Promise<object | null>} applyPatch - Callback de persistência.
+   * @private
+   */
+  _renderCardConditions(card, crewId, applyPatch) {
+    const container = card.querySelector("[data-cond-pills]");
+    if (!container) return;
+    const currentPc = (this.store.state.crew || []).find((item) => item.id === crewId);
+    const conditions = currentPc?.conditions || [];
+
+    container.innerHTML = conditions
+      .map(
+        (c, idx) =>
+          `<span class="cond-pill">${c}<button type="button" data-rm-cond="${idx}" title="Remover">×</button></span>`
+      )
+      .join("");
+
+    container.querySelectorAll("[data-rm-cond]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const idx = Number(btn.dataset.rmCond);
+        const latest = (this.store.state.crew || []).find((item) => item.id === crewId);
+        const nextConds = (latest?.conditions || []).filter((_, i) => i !== idx);
+        const updated = await applyPatch({ conditions: nextConds });
+        if (updated) {
+          this._renderCardConditions(card, crewId, applyPatch);
+        }
+      });
+    });
+  }
+
   /** Renderiza cards de Tripulação com cápsulas Mothership e steppers inline (DP9). @private */
   _renderCrewList() {
-    if (document.activeElement && this.crewList.contains(document.activeElement)) {
+    const activeEl = document.activeElement;
+    if (activeEl && this.crewList.contains(activeEl) && activeEl.matches("input, textarea")) {
       return;
     }
 
@@ -263,12 +297,6 @@ export class WardenUI {
     crew.forEach((pc) => {
       const card = document.createElement("div");
       card.className = "crew-card";
-      const condsHtml = (pc.conditions || [])
-        .map(
-          (c, idx) =>
-            `<span class="cond-pill">${c}<button type="button" data-rm-cond="${idx}" title="Remover">×</button></span>`
-        )
-        .join("");
 
       card.innerHTML = `
         <div class="crew-head">
@@ -305,7 +333,7 @@ export class WardenUI {
           </div>
         </div>
         <div class="cond-row">
-          ${condsHtml}
+          <div class="cond-pills" data-cond-pills></div>
           <input class="panic-result-input cond-inline-input" placeholder="+ condição (Enter)" data-add-cond />
         </div>
         <input class="panic-result-input" value="${pc.last_panic_result || ""}" placeholder="Último resultado de Pânico..." data-panic-input />
@@ -318,42 +346,44 @@ export class WardenUI {
             item.id === pc.id ? updated : item
           );
           this.store.update({ crew: nextCrew });
+          return updated;
         } catch (err) {
           showToast(err.message || "Falha ao atualizar tripulante.", "warn");
+          return null;
         }
       };
 
+      this._renderCardConditions(card, pc.id, applyPatch);
+
       card.querySelectorAll(".stepper-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const currentPc = (this.store.state.crew || []).find((item) => item.id === pc.id) || pc;
           const stat = btn.dataset.stat;
           const delta = Number(btn.dataset.d);
           if (stat === "health") {
-            const next = Math.max(0, Math.min(pc.health_max, pc.health + delta));
+            const next = Math.max(0, Math.min(currentPc.health_max, currentPc.health + delta));
             applyPatch({ health: next });
           } else if (stat === "wounds") {
-            const next = Math.max(0, Math.min(pc.wounds_max, pc.wounds + delta));
+            const next = Math.max(0, Math.min(currentPc.wounds_max, currentPc.wounds + delta));
             applyPatch({ wounds: next });
           } else if (stat === "stress") {
-            const next = Math.max(2, pc.stress + delta);
-            if (next !== pc.stress) applyPatch({ stress: next });
+            const next = Math.max(2, currentPc.stress + delta);
+            if (next !== currentPc.stress) applyPatch({ stress: next });
           }
         });
       });
 
-      card.querySelectorAll("[data-rm-cond]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const idx = Number(btn.dataset.rmCond);
-          const nextConds = (pc.conditions || []).filter((_, i) => i !== idx);
-          applyPatch({ conditions: nextConds });
-        });
-      });
-
-      card.querySelector("[data-add-cond]").addEventListener("keydown", (e) => {
+      card.querySelector("[data-add-cond]").addEventListener("keydown", async (e) => {
         if (e.key === "Enter" && e.target.value.trim()) {
           e.preventDefault();
-          const nextConds = [...(pc.conditions || []), e.target.value.trim()];
+          const newCond = e.target.value.trim();
+          const currentPc = (this.store.state.crew || []).find((item) => item.id === pc.id) || pc;
+          const nextConds = [...(currentPc.conditions || []), newCond];
           e.target.value = "";
-          applyPatch({ conditions: nextConds });
+          const updated = await applyPatch({ conditions: nextConds });
+          if (updated) {
+            this._renderCardConditions(card, pc.id, applyPatch);
+          }
         }
       });
 

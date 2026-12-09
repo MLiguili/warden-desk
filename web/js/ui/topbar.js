@@ -185,9 +185,12 @@ export class TopbarUI {
       this.sessionStateLabel.textContent = "RETOMAR SESSÃO";
       if (!session.is_panic_muted) {
         const activePreset = presets.find((p) => p.id === session.active_preset_id);
+        const zoneId = session.combat_mode ? "combat" : session.mood_zone_id || "silence";
+        const zoneMeta = (library.zones || []).find((z) => z.id === zoneId);
+        const zoneLabel = (zoneMeta?.name || zoneId).toUpperCase();
         const contextLabel = activePreset
-          ? `${activePreset.name} · ${session.mood_zone_id.toUpperCase()}`
-          : session.mood_zone_id.toUpperCase();
+          ? `${activePreset.name} · ${zoneLabel}`
+          : zoneLabel;
         this.banner.classList.add("is-visible", "system-banner--recovery");
         this.bannerText.textContent = `SESSÃO ANTERIOR RESTAURADA (${contextLabel}) — CLIQUE PARA RETOMAR O ÁUDIO.`;
         this.bannerAction.textContent = "RETOMAR SESSÃO";

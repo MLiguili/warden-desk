@@ -333,10 +333,25 @@ export class MoodWheelUI {
     `;
 
     const puckMood = pendingZoneId || activeId;
-    svgHtml += `
-      <circle cx="${this.puckPos.x.toFixed(1)}" cy="${this.puckPos.y.toFixed(1)}" r="9"
-        fill="var(--mood-${puckMood})" stroke="var(--bg-void)" stroke-width="2.5" />
-    `;
+    const puckInCenter = Math.hypot(this.puckPos.x - CX, this.puckPos.y - CY) <= R_CENTER;
+    if (puckInCenter) {
+      if (this.isDragging) {
+        svgHtml += `
+          <circle cx="${this.puckPos.x.toFixed(1)}" cy="${this.puckPos.y.toFixed(1)}" r="9"
+            fill="none" stroke="var(--mood-${puckMood})" stroke-width="2.5" />
+        `;
+      } else {
+        svgHtml += `
+          <circle cx="${CX}" cy="${CY}" r="${R_CENTER - 5}"
+            fill="none" stroke="var(--mood-${puckMood})" stroke-width="2.5" />
+        `;
+      }
+    } else {
+      svgHtml += `
+        <circle cx="${this.puckPos.x.toFixed(1)}" cy="${this.puckPos.y.toFixed(1)}" r="9"
+          fill="var(--mood-${puckMood})" stroke="var(--bg-void)" stroke-width="2.5" />
+      `;
+    }
     this.svg.innerHTML = svgHtml;
   }
 }
