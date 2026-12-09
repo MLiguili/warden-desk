@@ -43,12 +43,12 @@
 
 | ID | Fatia / Tarefa | Camada | Dep. | Est. | Status |
 |---|---|---|---|---|---|
-| **M2-01** | Backend M2 (Presets, SessionState, Favoritos) | Backend | M1-02 | M | [ ] |
+| **M2-01** | Backend M2 (Presets, SessionState, Favoritos) | Backend | M1-02 | M | [x] |
 | **M2-02** | Audio + UI M2 (SFX/Stinger, Presets, Pós-F5, Modais T6/T7) | Áudio / Front-end | M1-05, M2-01 | G | [ ] |
 
 ### Detalhamento & Critérios de Aceite — M2
 
-- [ ] **M2-01 — Backend M2 (`/api/presets*`, `/api/session-state`, `/api/library/favorites`)**
+- [x] **M2-01 — Backend M2 (`/api/presets*`, `/api/session-state`, `/api/library/favorites`)**
   - **Escopo:** CRUD + duplicação + reordenação de Presets de Cena; `GET`/`PUT`/`PATCH /api/session-state` com incremento monotônico de `version`; `PUT /api/library/favorites/{target_type}/{target_id}`.
   - **Aceite:** `tests/test_m2_session_presets.py` verde cobrindo CRUD, ordenação, `404`, incremento de `version` e favoritos refletidos em `/api/library/*`.
 

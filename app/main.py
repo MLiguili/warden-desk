@@ -10,6 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from app.api.health import router as health_router
 from app.api.library import router as library_router
 from app.api.media import router as media_router
+from app.api.presets import router as presets_router
+from app.api.session import router as session_router
 from app.config import Settings, get_settings
 from app.db import create_db_engine, init_db
 from app.services.catalog_service import CatalogService
@@ -40,6 +42,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(health_router)
     application.include_router(library_router)
     application.include_router(media_router)
+    application.include_router(presets_router)
+    application.include_router(session_router)
 
     if WEB_DIR.exists():
         application.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")

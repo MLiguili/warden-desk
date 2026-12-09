@@ -13,6 +13,9 @@ from app.models.schemas import (
     AudioAssetDTO,
     CreditsResponseDTO,
     EnvironmentDTO,
+    FavoriteResponse,
+    FavoriteTargetType,
+    FavoriteUpdateRequest,
     LibraryResponseDTO,
     MoodZoneDTO,
     ValidationReportDTO,
@@ -127,3 +130,29 @@ def reload_library(catalog: CatalogDep) -> ValidationReportDTO:
 def get_credits(catalog: CatalogDep) -> CreditsResponseDTO:
     """Retorna a lista de atribuições TASL e o Markdown consolidado para créditos."""
     return catalog.get_credits()
+
+
+@router.put(
+    "/favorites/{target_type}/{target_id}",
+    response_model=FavoriteResponse,
+)
+def set_favorite(
+    target_type: FavoriteTargetType,
+    target_id: str,
+    payload: FavoriteUpdateRequest,
+    session: SessionDep,
+) -> FavoriteResponse:
+    """Marca ou desmarca um ambiente ou SFX como favorito no SQLite."""
+    existing = session.get(Favorite, (target_type, target_id))
+    if payload.is_favorite and not existing:
+        session.add(Favorite(target_type=target_type, target_id=target_id))
+        session.commit()
+    elif not payload.is_favorite and existing:
+        session.delete(existing)
+        session.commit()
+
+    return FavoriteResponse(
+        target_type=target_type,
+        target_id=target_id,
+        is_favorite=payload.is_favorite,
+    )
