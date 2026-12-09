@@ -3,6 +3,53 @@
  */
 
 /**
+ * Cancela qualquer automação ativa (incluindo `setValueCurveAtTime`) em um `AudioParam`
+ * mantendo o valor instantâneo para evitar `NotSupportedError` em ajustes rápidos.
+ * @param {AudioParam} param - Parâmetro de áudio alvo (ex.: `gainNode.gain`).
+ * @param {number} now - `audioCtx.currentTime` atual.
+ */
+export function cancelAutomationSafely(param, now) {
+  if (typeof param.cancelAndHoldAtTime === "function") {
+    try {
+      param.cancelAndHoldAtTime(now);
+      return;
+    } catch {
+      // Fallback caso a curva não possa ser segurada pelo backend de áudio
+    }
+  }
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(param.value, now);
+}
+
+/**
+ * Aplica `setTargetAtTime` de forma segura após cancelar qualquer curva ou rampa ativa.
+ * @param {AudioParam} param - Parâmetro `gain` do `GainNode`.
+ * @param {number} targetValue - Ganho alvo desejado.
+ * @param {number} now - `audioCtx.currentTime` atual.
+ * @param {number} timeConstant - Constante de tempo em segundos (padrão `0.04`).
+ */
+export function scheduleSafeTarget(param, targetValue, now, timeConstant = 0.04) {
+  cancelAutomationSafely(param, now);
+  try {
+    param.setTargetAtTime(targetValue, now, timeConstant);
+  } catch {
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(targetValue, now);
+  }
+}
+
+/**
+ * Define um valor imediato em um `AudioParam` cancelando automações anteriores.
+ * @param {AudioParam} param - Parâmetro `gain` do `GainNode`.
+ * @param {number} value - Ganho instantâneo desejado.
+ * @param {number} now - `audioCtx.currentTime` atual.
+ */
+export function scheduleSafeValue(param, value, now) {
+  cancelAutomationSafely(param, now);
+  param.setValueAtTime(value, now);
+}
+
+/**
  * Gera curvas equal-power (cos / sin) para crossfade sem queda de -3 dB no ponto médio.
  * @param {number} samples - Quantidade de pontos na curva.
  * @returns {{ fadeOut: Float32Array, fadeIn: Float32Array }}
@@ -48,17 +95,7 @@ export function scheduleSafeCurve(
 ) {
   const safeDuration = Math.max(0.02, Number(durationSec) || 0.02);
 
-  if (typeof gainParam.cancelAndHoldAtTime === "function") {
-    try {
-      gainParam.cancelAndHoldAtTime(now);
-    } catch {
-      gainParam.cancelScheduledValues(now);
-      gainParam.setValueAtTime(gainParam.value, now);
-    }
-  } else {
-    gainParam.cancelScheduledValues(now);
-    gainParam.setValueAtTime(gainParam.value, now);
-  }
+  cancelAutomationSafely(gainParam, now);
 
   const startVal = gainParam.value;
   if (Math.abs(targetValue - startVal) < 0.0005) {

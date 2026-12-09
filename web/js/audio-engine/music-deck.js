@@ -2,7 +2,7 @@
  * Controlador dos Decks A/B de música em streaming (`HTMLAudioElement` -> `MediaElementAudioSourceNode`).
  * Implementa crossfade equal-power seguro, shuffle sem repetição imediata e Modo Combate.
  */
-import { dbToLinear, scheduleSafeCurve } from "./dsp-utils.js";
+import { dbToLinear, scheduleSafeCurve, scheduleSafeValue } from "./dsp-utils.js";
 
 export class MusicDeckController {
   /**
@@ -189,7 +189,7 @@ export class MusicDeckController {
     inDeck.audio.pause();
     inDeck.audio.src = track.media_url;
     inDeck.audio.currentTime = 0;
-    inDeck.trimGain.gain.setValueAtTime(dbToLinear(track.gain_db || 0), this.ctx.currentTime);
+    scheduleSafeValue(inDeck.trimGain.gain, dbToLinear(track.gain_db || 0), this.ctx.currentTime);
 
     const onEnded = () => {
       if (this._transitionToken !== token) return;

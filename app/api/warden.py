@@ -248,10 +248,12 @@ def patch_crew_member(
         row.role_class = str(data["role_class"]).strip()
     if "health_max" in data and data["health_max"] is not None:
         row.health_max = int(data["health_max"])
+        row.health = min(row.health, row.health_max)
     if "health" in data and data["health"] is not None:
         row.health = max(0, min(row.health_max, int(data["health"])))
     if "wounds_max" in data and data["wounds_max"] is not None:
         row.wounds_max = int(data["wounds_max"])
+        row.wounds = min(row.wounds, row.wounds_max)
     if "wounds" in data and data["wounds"] is not None:
         row.wounds = max(0, min(row.wounds_max, int(data["wounds"])))
     if "stress" in data and data["stress"] is not None:

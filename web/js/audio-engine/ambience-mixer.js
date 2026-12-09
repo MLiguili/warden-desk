@@ -6,7 +6,12 @@
  * - Até 4 Camadas livres com ganho próprio e fade 0,5 s
  * - Cleanup estrito no `onended` + proteção de cache via `retain`/`release`
  */
-import { dbToLinear, scheduleSafeCurve } from "./dsp-utils.js";
+import {
+  dbToLinear,
+  scheduleSafeCurve,
+  scheduleSafeTarget,
+  scheduleSafeValue,
+} from "./dsp-utils.js";
 
 export class AmbienceMixerController {
   /**
@@ -94,7 +99,7 @@ export class AmbienceMixerController {
     const gain = this.ctx.createGain();
     const now = this.ctx.currentTime;
     const finalLevel = Math.max(0, gainMultiplier) * dbToLinear(asset.gain_db || 0);
-    gain.gain.setValueAtTime(0.0, now);
+    scheduleSafeValue(gain.gain, 0.0, now);
 
     source.connect(gain);
     gain.connect(targetGainNode);
@@ -172,7 +177,7 @@ export class AmbienceMixerController {
   setIntensity(intensity01) {
     const clamped = Math.max(0, Math.min(1, Number(intensity01) || 0));
     const now = this.ctx.currentTime;
-    this.intensityGain.gain.setTargetAtTime(clamped, now, 0.04);
+    scheduleSafeTarget(this.intensityGain.gain, clamped, now, 0.04);
   }
 
   /**
@@ -228,7 +233,7 @@ export class AmbienceMixerController {
       } else if (next.volume !== running.volume) {
         const asset = this.assetsById.get(running.assetId);
         const level = Math.max(0, Math.min(1, next.volume)) * dbToLinear(asset?.gain_db || 0);
-        running.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.04);
+        scheduleSafeTarget(running.gain.gain, level, this.ctx.currentTime, 0.04);
         running.volume = next.volume;
       }
     }

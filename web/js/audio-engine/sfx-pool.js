@@ -2,7 +2,7 @@
  * Pool de SFX (até 8 vozes simultâneas com voice stealing) e Stinger com ducking opcional.
  * Pré-carrega SFX/Stingers em RAM (`pinned`) para disparo < 50 ms (NF1 / ADR-003).
  */
-import { dbToLinear } from "./dsp-utils.js";
+import { cancelAutomationSafely, dbToLinear, scheduleSafeTarget } from "./dsp-utils.js";
 
 const MAX_SFX_VOICES = 8;
 
@@ -161,7 +161,7 @@ export class SfxPoolController {
     if (this.activeVoices.length >= MAX_SFX_VOICES) {
       const oldest = this.activeVoices.shift();
       if (oldest) {
-        oldest.gain.gain.setTargetAtTime(0.0, now, 0.005);
+        scheduleSafeTarget(oldest.gain.gain, 0.0, now, 0.005);
         try {
           oldest.source.stop(now + 0.02);
         } catch {
@@ -207,15 +207,7 @@ export class SfxPoolController {
    */
   _applyMusicDuck(now) {
     const param = this.musicDuckGain.gain;
-    if (typeof param.cancelAndHoldAtTime === "function") {
-      try {
-        param.cancelAndHoldAtTime(now);
-      } catch {
-        param.cancelScheduledValues(now);
-      }
-    } else {
-      param.cancelScheduledValues(now);
-    }
+    cancelAutomationSafely(param, now);
     param.setValueAtTime(param.value, now);
     param.linearRampToValueAtTime(0.501, now + 0.05);
     param.setValueAtTime(0.501, now + 1.6);

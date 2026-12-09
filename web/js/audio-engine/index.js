@@ -8,6 +8,7 @@
  */
 import { AmbienceMixerController } from "./ambience-mixer.js";
 import { BufferCache } from "./buffer-cache.js";
+import { cancelAutomationSafely, scheduleSafeTarget } from "./dsp-utils.js";
 import { MusicDeckController } from "./music-deck.js";
 import { SfxPoolController } from "./sfx-pool.js";
 
@@ -234,10 +235,10 @@ export class AudioEngine extends EventTarget {
     this.volumes = { ...this.volumes, ...volumes };
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.masterGain.gain.setTargetAtTime(this.volumes.master, now, 0.03);
-    this.musicBus.gain.setTargetAtTime(this.volumes.music, now, 0.03);
-    this.ambienceBus.gain.setTargetAtTime(this.volumes.ambience, now, 0.03);
-    this.sfxBus.gain.setTargetAtTime(this.volumes.sfx, now, 0.03);
+    scheduleSafeTarget(this.masterGain.gain, this.volumes.master, now, 0.03);
+    scheduleSafeTarget(this.musicBus.gain, this.volumes.music, now, 0.03);
+    scheduleSafeTarget(this.ambienceBus.gain, this.volumes.ambience, now, 0.03);
+    scheduleSafeTarget(this.sfxBus.gain, this.volumes.sfx, now, 0.03);
   }
 
   /**
@@ -248,8 +249,7 @@ export class AudioEngine extends EventTarget {
     this.isPaused = Boolean(paused);
     if (this.ctx) {
       const now = this.ctx.currentTime;
-      this.pauseGain.gain.cancelScheduledValues(now);
-      this.pauseGain.gain.setValueAtTime(this.pauseGain.gain.value, now);
+      cancelAutomationSafely(this.pauseGain.gain, now);
       this.pauseGain.gain.linearRampToValueAtTime(this.isPaused ? 0.0 : 1.0, now + 0.5);
     }
     this._emit("engine:stateChanged", {
@@ -266,8 +266,7 @@ export class AudioEngine extends EventTarget {
     this.isPanicMuted = Boolean(muted);
     if (this.ctx) {
       const now = this.ctx.currentTime;
-      this.panicGain.gain.cancelScheduledValues(now);
-      this.panicGain.gain.setValueAtTime(this.panicGain.gain.value, now);
+      cancelAutomationSafely(this.panicGain.gain, now);
       if (this.isPanicMuted) {
         this.panicGain.gain.setTargetAtTime(0.0, now, 0.015);
       } else {
