@@ -132,7 +132,8 @@ Clique em **`TROCAR AMBIENTE ▸`** para abrir o **Catálogo de Ambientes** na l
 
 O bloco **SONS ÚNICOS** dispara efeitos rápidos por cima da música e do ambiente, sem interromper nada:
 
-- **Disparo imediato:** clique em qualquer card para tocar o efeito (vários SFX podem tocar ao mesmo tempo).
+- **Disparo imediato:** clique em qualquer card para tocar o efeito (vários SFX podem tocar ao mesmo tempo). Enquanto o som toca, o fundo do card **preenche suavemente** acompanhando a duração real do áudio e limpa ao terminar.
+- **Modo Loop (`∞`):** cada card tem um botão de loop no canto superior direito (temporário na sessão — não é salvo no banco). Marcar o `∞` não dispara o som; com ele ativo, o **1º clique** no card inicia o efeito em loop contínuo (com preenchimento cíclico em destaque ciano), e o **2º clique** no mesmo card (ou desmarcar o `∞`) encerra suavemente com fade-out curto.
 - **Filtros e Busca:** filtre por **`TODOS`**, **`★ FAV`**, **`NAVE`**, **`ALERTA`**, **`CRIATURA`**, **`HUMANO`** e **`AMBIENTE`**, ou digite na caixa **`Buscar SFX...`**.
 - **Favoritos (`★`):** clique na estrela no canto do card para destacar seus efeitos mais usados (os favoritos ficam salvos mesmo após fechar o app).
 - **Botão `STINGER`:** sempre fixo na base do módulo para picos de terror ou revelações. Quando o *ducking* está ligado nas Configurações, o Stinger abaixa brevemente a música (`−6 dB` por 2 s) para dar máximo impacto.

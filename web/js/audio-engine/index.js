@@ -236,14 +236,45 @@ export class AudioEngine extends EventTarget {
   }
 
   /**
-   * Dispara um SFX ou Stinger síncrono (< 50 ms).
+   * Dispara um SFX ou Stinger síncrono (< 50 ms), opcionalmente em loop contínuo.
    * @param {string} assetId
+   * @param {{ loop?: boolean }} [options]
    */
-  triggerSfx(assetId) {
+  triggerSfx(assetId, options = {}) {
     if (this.isLocked || !this.sfxController) {
-      return { ok: false, assetId, title: assetId, isStinger: false, duckApplied: false, latencyMs: 0 };
+      return {
+        ok: false,
+        assetId,
+        title: assetId,
+        isStinger: false,
+        duckApplied: false,
+        latencyMs: 0,
+        loop: Boolean(options.loop),
+        durationSec: 0,
+        voiceId: 0,
+      };
     }
-    return this.sfxController.trigger(assetId);
+    return this.sfxController.trigger(assetId, options);
+  }
+
+  /**
+   * Encerra suavemente (~0.15 s) o loop contínuo de um SFX.
+   * @param {string} assetId
+   * @returns {boolean}
+   */
+  stopSfxLoop(assetId) {
+    if (!this.sfxController) return false;
+    return this.sfxController.stopLoop(assetId);
+  }
+
+  /**
+   * Indica se o SFX informado está tocando em loop neste momento.
+   * @param {string} assetId
+   * @returns {boolean}
+   */
+  isSfxLooping(assetId) {
+    if (!this.sfxController) return false;
+    return this.sfxController.isLooping(assetId);
   }
 
   /**

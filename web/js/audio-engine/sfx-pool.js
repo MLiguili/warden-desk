@@ -26,8 +26,11 @@ export class SfxPoolController {
     this.getConfig = getConfig;
 
     this.assetsById = new Map();
-    /** @type {Array<{ source: AudioBufferSourceNode, gain: GainNode, assetId: string }>} */
+    /** @type {Array<{ source: AudioBufferSourceNode, gain: GainNode, assetId: string, voiceId: number, loop: boolean }>} */
     this.activeVoices = [];
+    /** @type {Map<string, { source: AudioBufferSourceNode, gain: GainNode, assetId: string, voiceId: number, loop: boolean }>} */
+    this.activeLoops = new Map();
+    this._voiceSeq = 0;
   }
 
   /**
@@ -76,12 +79,50 @@ export class SfxPoolController {
   }
 
   /**
-   * Dispara um SFX ou Stinger respeitando limite de 8 vozes e aplicando ducking na música.
+   * Indica se o asset informado está tocando em loop contínuo neste momento.
    * @param {string} assetId - ID do asset SFX ou Stinger.
-   * @returns {{ ok: boolean, assetId: string, title: string, isStinger: boolean, duckApplied: boolean, latencyMs: number }}
+   * @returns {boolean}
    */
-  trigger(assetId) {
+  isLooping(assetId) {
+    return this.activeLoops.has(assetId);
+  }
+
+  /**
+   * Encerra suavemente (~0.15 s) o loop contínuo do asset informado.
+   * @param {string} assetId - ID do asset em loop.
+   * @param {number} [fadeSec=0.15] - Duração do fade-out em segundos.
+   * @returns {boolean} `true` se havia um loop ativo e foi encerrado.
+   */
+  stopLoop(assetId, fadeSec = 0.15) {
+    const voice = this.activeLoops.get(assetId);
+    if (!voice) return false;
+
+    this.activeLoops.delete(assetId);
+    const now = this.ctx.currentTime;
+    const safeFade = Math.max(0.03, Number(fadeSec) || 0.15);
+    scheduleSafeTarget(voice.gain.gain, 0.0, now, safeFade / 3.5);
+    try {
+      voice.source.stop(now + safeFade + 0.02);
+    } catch {
+      // Voz já encerrada
+    }
+    this.emit("engine:sfxEnded", {
+      assetId: voice.assetId,
+      voiceId: voice.voiceId,
+      loop: true,
+    });
+    return true;
+  }
+
+  /**
+   * Dispara um SFX ou Stinger respeitando limite de 8 vozes, loop opcional e ducking.
+   * @param {string} assetId - ID do asset SFX ou Stinger.
+   * @param {{ loop?: boolean }} [options] - Opções de disparo (`loop: true` para ciclo contínuo).
+   * @returns {{ ok: boolean, assetId: string, title: string, isStinger: boolean, duckApplied: boolean, latencyMs: number, loop: boolean, durationSec: number, voiceId: number }}
+   */
+  trigger(assetId, { loop = false } = {}) {
     const t0 = performance.now();
+    const useLoop = Boolean(loop);
     const asset = this.assetsById.get(assetId);
     if (!asset || !asset.available) {
       this.emit("engine:assetError", {
@@ -95,7 +136,14 @@ export class SfxPoolController {
         isStinger: Boolean(asset?.is_stinger),
         duckApplied: false,
         latencyMs: 0,
+        loop: useLoop,
+        durationSec: 0,
+        voiceId: 0,
       };
+    }
+
+    if (useLoop && this.activeLoops.has(asset.id)) {
+      this.stopLoop(asset.id);
     }
 
     const cachedBuffer = this.bufferCache.get(asset.id);
@@ -103,15 +151,19 @@ export class SfxPoolController {
     const duckApplied = Boolean(asset.is_stinger && asset.duck_music && duckEnabled);
 
     if (cachedBuffer) {
-      this._playBuffer(asset, cachedBuffer, duckApplied);
+      const voice = this._playBuffer(asset, cachedBuffer, duckApplied, { loop: useLoop });
       const dispatchMs = performance.now() - t0;
       const hwMs = ((this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0)) * 1000;
       const latencyMs = Number((dispatchMs + hwMs).toFixed(2));
+      const durationSec = Number(cachedBuffer.duration || asset.duration_sec || 0);
       this.emit("engine:sfxTriggered", {
         assetId: asset.id,
         title: asset.title,
         isStinger: Boolean(asset.is_stinger),
         duckApplied,
+        loop: useLoop,
+        durationSec,
+        voiceId: voice.voiceId,
       });
       return {
         ok: true,
@@ -120,6 +172,9 @@ export class SfxPoolController {
         isStinger: Boolean(asset.is_stinger),
         duckApplied,
         latencyMs,
+        loop: useLoop,
+        durationSec,
+        voiceId: voice.voiceId,
       };
     }
 
@@ -127,12 +182,15 @@ export class SfxPoolController {
     this.bufferCache
       .getOrDecode(asset.id, asset.media_url, this.ctx, { pin: true })
       .then((buffer) => {
-        this._playBuffer(asset, buffer, duckApplied);
+        const voice = this._playBuffer(asset, buffer, duckApplied, { loop: useLoop });
         this.emit("engine:sfxTriggered", {
           assetId: asset.id,
           title: asset.title,
           isStinger: Boolean(asset.is_stinger),
           duckApplied,
+          loop: useLoop,
+          durationSec: Number(buffer.duration || asset.duration_sec || 0),
+          voiceId: voice.voiceId,
         });
       })
       .catch((err) => {
@@ -149,18 +207,26 @@ export class SfxPoolController {
       isStinger: Boolean(asset.is_stinger),
       duckApplied,
       latencyMs: Number((performance.now() - t0).toFixed(2)),
+      loop: useLoop,
+      durationSec: Number(asset.duration_sec || 0),
+      voiceId: 0,
     };
   }
 
   /**
    * Agenda a execução imediata do buffer aplicando voice stealing e cleanup no `onended`.
+   * Prioriza derrubar vozes *one-shot* antes de interromper loops ativos do usuário.
    * @private
    */
-  _playBuffer(asset, buffer, duckApplied) {
+  _playBuffer(asset, buffer, duckApplied, { loop = false } = {}) {
     const now = this.ctx.currentTime;
     if (this.activeVoices.length >= MAX_SFX_VOICES) {
-      const oldest = this.activeVoices.shift();
+      const victimIdx = this.activeVoices.findIndex((v) => !v.loop);
+      const [oldest] = this.activeVoices.splice(victimIdx >= 0 ? victimIdx : 0, 1);
       if (oldest) {
+        if (oldest.loop && this.activeLoops.get(oldest.assetId) === oldest) {
+          this.activeLoops.delete(oldest.assetId);
+        }
         scheduleSafeTarget(oldest.gain.gain, 0.0, now, 0.005);
         try {
           oldest.source.stop(now + 0.02);
@@ -172,14 +238,19 @@ export class SfxPoolController {
 
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
+    source.loop = Boolean(loop);
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(dbToLinear(asset.gain_db || 0), now);
 
     source.connect(gain);
     gain.connect(this.sfxBus);
 
-    const voice = { source, gain, assetId: asset.id };
+    this._voiceSeq += 1;
+    const voice = { source, gain, assetId: asset.id, voiceId: this._voiceSeq, loop: Boolean(loop) };
     this.activeVoices.push(voice);
+    if (voice.loop) {
+      this.activeLoops.set(asset.id, voice);
+    }
     this.bufferCache.retain(asset.id);
 
     source.onended = () => {
@@ -192,6 +263,14 @@ export class SfxPoolController {
       this.bufferCache.release(asset.id);
       const idx = this.activeVoices.indexOf(voice);
       if (idx >= 0) this.activeVoices.splice(idx, 1);
+      if (voice.loop && this.activeLoops.get(voice.assetId) === voice) {
+        this.activeLoops.delete(voice.assetId);
+      }
+      this.emit("engine:sfxEnded", {
+        assetId: voice.assetId,
+        voiceId: voice.voiceId,
+        loop: voice.loop,
+      });
     };
 
     if (duckApplied) {
@@ -199,6 +278,7 @@ export class SfxPoolController {
     }
 
     source.start(0);
+    return voice;
   }
 
   /**

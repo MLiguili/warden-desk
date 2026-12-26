@@ -1,5 +1,6 @@
 /**
- * Módulo UI de Sons Únicos (SFX) e Stinger (Épico C / NF1).
+ * Módulo UI de Sons Únicos (SFX) e Stinger (Épico C / NF1 / Issue #17).
+ * Inclui preenchimento visual do tempo real de reprodução e toggle temporário de Loop.
  */
 import { showToast } from "./toast.js";
 
@@ -33,10 +34,15 @@ export class SfxUI {
     this.stingerLabel = document.getElementById("stingerLabel");
     this.lastSfxLabel = document.getElementById("lastSfxLabel");
 
+    /** @type {Set<string>} IDs com toggle de Loop armado (temporário na sessão). */
+    this.loopEnabledIds = new Set();
+    /** @type {Map<string, { voiceId: number, loop: boolean, startMs: number, durationSec: number }>} */
+    this.playbackState = new Map();
+
     this._bindEvents();
   }
 
-  /** Registra filtros, busca, disparo de Stinger e listener `engine:sfxTriggered`. @private */
+  /** Registra filtros, busca, disparo de Stinger e eventos de ciclo do SFX. @private */
   _bindEvents() {
     document.querySelectorAll("#sfxChips .chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -62,7 +68,7 @@ export class SfxUI {
         showToast("Nenhum stinger cadastrado na biblioteca.", "warn");
         return;
       }
-      const res = this.engine.triggerSfx(stinger.id);
+      const res = this.engine.triggerSfx(stinger.id, { loop: false });
       if (res.ok) {
         this.btnStinger.classList.add("is-triggered");
         setTimeout(() => this.btnStinger.classList.remove("is-triggered"), 220);
@@ -70,12 +76,68 @@ export class SfxUI {
     });
 
     this.engine.addEventListener("engine:sfxTriggered", (e) => {
-      const { title, isStinger, duckApplied } = e.detail;
-      const suffix = isStinger && duckApplied ? " (DUCK −6dB)" : "";
+      const { assetId, title, isStinger, duckApplied, loop, durationSec, voiceId } = e.detail;
+      const suffix = isStinger && duckApplied ? " (DUCK −6dB)" : loop ? " (LOOP)" : "";
       this.lastSfxLabel.textContent = `ÚLTIMO: ${String(title).toUpperCase()}${suffix}`;
+
+      const safeDur = Math.max(0.1, Number(durationSec) || 0.5);
+      this.playbackState.set(assetId, {
+        voiceId: Number(voiceId) || 0,
+        loop: Boolean(loop),
+        startMs: performance.now(),
+        durationSec: safeDur,
+      });
+      this._applyProgressToPad(assetId, safeDur, Boolean(loop), 0);
+    });
+
+    this.engine.addEventListener("engine:sfxEnded", (e) => {
+      const { assetId, voiceId, loop } = e.detail;
+      const active = this.playbackState.get(assetId);
+      if (!active) return;
+      if (active.voiceId && voiceId && active.voiceId !== voiceId) return;
+      if (!loop && active.loop) return;
+
+      this.playbackState.delete(assetId);
+      this._clearProgressFromPad(assetId);
     });
 
     this.store.addEventListener("state:changed", () => this.render());
+  }
+
+  /** Localiza o card `.sfx-pad` renderizado para um `assetId`. @private */
+  _findPad(assetId) {
+    return [...this.grid.querySelectorAll(".sfx-pad")].find(
+      (el) => el.dataset.assetId === assetId
+    );
+  }
+
+  /** Aplica/reinicia a animação linear GPU de preenchimento no card. @private */
+  _applyProgressToPad(assetId, durationSec, isLoop, elapsedSec = 0) {
+    const pad = this._findPad(assetId);
+    if (!pad) return;
+    const progressEl = pad.querySelector(".sfx-pad-progress");
+    pad.classList.add("is-playing");
+    pad.classList.toggle("is-looping", isLoop);
+    if (!progressEl) return;
+
+    const safeDur = Math.max(0.1, durationSec);
+    const delay = isLoop ? -(elapsedSec % safeDur) : -Math.min(elapsedSec, safeDur);
+    progressEl.style.animation = "none";
+    void progressEl.offsetWidth;
+    progressEl.style.animation = `sfx-progress-fill ${safeDur}s linear ${delay}s ${
+      isLoop ? "infinite" : "1"
+    } forwards`;
+  }
+
+  /** Remove o preenchimento visual e estado ativo de um card ao finalizar/parar. @private */
+  _clearProgressFromPad(assetId) {
+    const pad = this._findPad(assetId);
+    if (!pad) return;
+    pad.classList.remove("is-playing", "is-looping");
+    const progressEl = pad.querySelector(".sfx-pad-progress");
+    if (progressEl) {
+      progressEl.style.animation = "none";
+    }
   }
 
   /** Determina o stinger ativo na sessão ou fallback para primeiro stinger da biblioteca. @private */
@@ -122,7 +184,9 @@ export class SfxUI {
       return;
     }
 
+    const nowMs = performance.now();
     filtered.forEach((item) => {
+      const isLoopArmed = this.loopEnabledIds.has(item.id);
       const pad = document.createElement("div");
       pad.className = `sfx-pad ${item.available ? "" : "is-unavailable"}`;
       pad.setAttribute("role", "button");
@@ -130,20 +194,51 @@ export class SfxUI {
       pad.dataset.action = "trigger-sfx";
       pad.dataset.assetId = item.id;
 
-      const catLabel = CATEGORY_LABELS[item.category] || (item.is_stinger ? "STINGER" : "SFX");
-      const statusHint = item.available ? "" : "!";
-      pad.innerHTML = `
-        <div class="sfx-pad-top">
-          <span class="sfx-pad-meta">
-            <button class="fav-star ${item.is_favorite ? "is-fav" : ""}" data-action="toggle-sfx-fav" title="Favoritar">★</button>
-            <span>${catLabel}</span>
-          </span>
-          <span class="kbd-hint" title="Atalho reservado para Fase 2">${statusHint || "—"}</span>
-        </div>
-        <div class="sfx-pad-name" title="${item.title}">${item.title}</div>
-      `;
+      const progressEl = document.createElement("div");
+      progressEl.className = "sfx-pad-progress";
+      progressEl.setAttribute("aria-hidden", "true");
 
-      pad.querySelector(".fav-star").addEventListener("click", async (e) => {
+      const topRow = document.createElement("div");
+      topRow.className = "sfx-pad-top";
+
+      const metaSpan = document.createElement("span");
+      metaSpan.className = "sfx-pad-meta";
+
+      const favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = `fav-star ${item.is_favorite ? "is-fav" : ""}`;
+      favBtn.dataset.action = "toggle-sfx-fav";
+      favBtn.title = "Favoritar";
+      favBtn.textContent = "★";
+
+      const catSpan = document.createElement("span");
+      const catLabel = CATEGORY_LABELS[item.category] || (item.is_stinger ? "STINGER" : "SFX");
+      catSpan.textContent = item.available ? catLabel : `! ${catLabel}`;
+
+      metaSpan.append(favBtn, catSpan);
+
+      const loopBtn = document.createElement("button");
+      loopBtn.type = "button";
+      loopBtn.className = `sfx-loop-toggle ${isLoopArmed ? "is-active" : ""}`;
+      loopBtn.dataset.action = "toggle-sfx-loop";
+      loopBtn.setAttribute("role", "checkbox");
+      loopBtn.setAttribute("aria-checked", String(isLoopArmed));
+      loopBtn.setAttribute("aria-label", `Repetir ${item.title} em loop`);
+      loopBtn.title = isLoopArmed
+        ? "Loop ativado (temporário na sessão) — clique para desativar"
+        : "Ativar loop contínuo para este SFX";
+      loopBtn.textContent = "∞";
+
+      topRow.append(metaSpan, loopBtn);
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "sfx-pad-name";
+      nameEl.title = item.title;
+      nameEl.textContent = item.title;
+
+      pad.append(progressEl, topRow, nameEl);
+
+      favBtn.addEventListener("click", async (e) => {
         e.stopPropagation();
         const nextFav = !item.is_favorite;
         try {
@@ -165,12 +260,38 @@ export class SfxUI {
         }
       });
 
+      loopBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextLoop = !this.loopEnabledIds.has(item.id);
+        if (nextLoop) {
+          this.loopEnabledIds.add(item.id);
+        } else {
+          this.loopEnabledIds.delete(item.id);
+          if (this.engine.isSfxLooping(item.id)) {
+            this.engine.stopSfxLoop(item.id);
+          }
+        }
+        loopBtn.classList.toggle("is-active", nextLoop);
+        loopBtn.setAttribute("aria-checked", String(nextLoop));
+        loopBtn.title = nextLoop
+          ? "Loop ativado (temporário na sessão) — clique para desativar"
+          : "Ativar loop contínuo para este SFX";
+      });
+
       const triggerPad = () => {
         if (this.store.state.audioLocked) {
           showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
           return;
         }
-        const res = this.engine.triggerSfx(item.id);
+        if (this.loopEnabledIds.has(item.id)) {
+          if (this.engine.isSfxLooping(item.id)) {
+            this.engine.stopSfxLoop(item.id);
+            return;
+          }
+          this.engine.triggerSfx(item.id, { loop: true });
+          return;
+        }
+        const res = this.engine.triggerSfx(item.id, { loop: false });
         if (res.ok) {
           pad.classList.add("is-triggered");
           setTimeout(() => pad.classList.remove("is-triggered"), 220);
@@ -186,6 +307,16 @@ export class SfxUI {
       });
 
       this.grid.appendChild(pad);
+
+      const running = this.playbackState.get(item.id);
+      if (running) {
+        const elapsedSec = Math.max(0, (nowMs - running.startMs) / 1000);
+        if (running.loop || elapsedSec < running.durationSec) {
+          this._applyProgressToPad(item.id, running.durationSec, running.loop, elapsedSec);
+        } else {
+          this.playbackState.delete(item.id);
+        }
+      }
     });
   }
 }

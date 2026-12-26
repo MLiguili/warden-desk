@@ -906,6 +906,7 @@ body.warden-collapsed .sfx-grid {
 .sfx-pad {
   position: relative;
   min-height: 64px;
+  overflow: hidden;
   background: var(--bg-card);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
@@ -918,6 +919,41 @@ body.warden-collapsed .sfx-grid {
   gap: 2px;
   cursor: pointer;
   transition: border-color var(--dur-fast), background-color var(--dur-fast), transform 80ms;
+}
+
+@keyframes sfx-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sfx-pad-progress {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-mood-dim);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sfx-pad.is-looping {
+  border-color: var(--accent-cyan);
+}
+
+.sfx-pad.is-looping .sfx-pad-progress {
+  background: var(--accent-cyan-dim);
+}
+
+.sfx-pad.is-playing {
+  border-color: var(--accent-mood);
+}
+
+.sfx-pad.is-looping.is-playing {
+  border-color: var(--accent-cyan);
 }
 
 .sfx-pad:hover {
@@ -938,6 +974,8 @@ body.warden-collapsed .sfx-grid {
 }
 
 .sfx-pad-top {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -989,7 +1027,42 @@ body.warden-collapsed .sfx-grid {
   color: var(--text-dim);
 }
 
+.sfx-loop-toggle {
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  height: var(--hit-min);
+  margin: -4px -4px -4px 0;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--dur-fast), border-color var(--dur-fast), background-color var(--dur-fast);
+}
+
+.sfx-loop-toggle:hover {
+  color: var(--text-main);
+  border-color: var(--border-bright);
+}
+
+.sfx-loop-toggle.is-active {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  background: var(--accent-cyan-dim);
+}
+
 .sfx-pad-name {
+  position: relative;
+  z-index: 1;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
