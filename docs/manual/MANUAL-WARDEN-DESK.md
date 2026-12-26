@@ -1,7 +1,7 @@
 # Manual de Uso — Warden Desk
 
 **Cockpit de Áudio & Apoio de Mesa para *Mothership RPG***  
-*Versão do produto: `v0.5` · Uso local no navegador (Chrome / Edge)*
+*Versão do produto: `v0.6` · Uso local no navegador (Chrome / Edge)*
 
 ---
 
@@ -138,6 +138,8 @@ O bloco **SONS ÚNICOS** dispara efeitos rápidos por cima da música e do ambie
 - **Favoritos (`★`):** clique na estrela no canto do card para destacar seus efeitos mais usados (os favoritos ficam salvos mesmo após fechar o app).
 - **Botão `STINGER`:** sempre fixo na base do módulo para picos de terror ou revelações. Quando o *ducking* está ligado nas Configurações, o Stinger abaixa brevemente a música (`−6 dB` por 2 s) para dar máximo impacto.
 
+![Grade de Sons Únicos exibindo preenchimento visual de progresso e toggle de Loop ativo](./screenshots/10-sfx-loop-e-progresso.png)
+
 ---
 
 ## 6. Presets de Cena e Edição em Silêncio (*Blind Edit*)
@@ -169,6 +171,8 @@ A coluna da direita concentra a consulta rápida da sessão — você pode recol
 - **Aba `CENA`:** exibe o **Objetivo** e a **Ameaça / Clock** ligados ao preset ativo + bloco de **Múltiplas Notas** organizáveis com busca rápida (`Buscar nota...`), filtros por categoria (**`TODAS`**, **`SESSÃO`**, **`LOCAL`**, **`NPC`**, **`PISTA`**, **`GERAL`**), botão **`+ NOVA`**, título editável inline, vínculo opcional a um Preset de Cena, botão **`×`** para excluir e salvamento automático (`● SALVANDO...` → `● SALVO` em até 2 s) sem perder o foco nem alterar o áudio ao vivo.
 - **Aba `TRIPULAÇÃO`:** cards compactos com ajuste de **Health**, **Wounds** e **Stress** (mínimo `2`, conforme *Mothership 1e*) em 1 clique nos botões **`−` / `+`** (sem abrir modais). Você pode adicionar tags de condição digitando e apertando **`Enter`** e registrar o último resultado da Tabela de Pânico direto no card.
 - **Aba `BESTIÁRIO`:** cadastro e busca rápida das criaturas da sua aventura (nasce vazio por padrão; você cadastra suas próprias ameaças com Combat, Instinct, HP/Wounds, Dano e notas táticas).
+
+![Painel do Warden expandido em tela cheia com Sound Manager recolhido no trilho esquerdo e múltiplas notas categorizadas](./screenshots/09-warden-expandido-notas.png)
 
 ![Painel do Warden na aba Tripulação e Popover do Mixer de Canais aberto](./screenshots/07-warden-tripulacao-e-mixer.png)
 
