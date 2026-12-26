@@ -35,10 +35,14 @@ O **Warden Desk** junta em uma única tela escura e de alto contraste tudo o que
 
 ## 1. Como Abrir e Iniciar uma Sessão
 
-No PowerShell, dentro da pasta do projeto (`c:\Marcel\rpg-os`), aponte para a sua pasta de áudios e inicie o servidor:
+Todos os arquivos de uso local ficam **centralizados no mesmo diretório do projeto (`c:\Marcel\rpg-os`)** — porém fora do Git (ignorados pelo `.gitignore`):
+- **Áudios:** `audio-library\processed\` (biblioteca ativa) e `audio-library\inbox\` (entrada para novos packs);
+- **Configuração:** `.env` (já aponta `WARDEN_AUDIO_DIR=audio-library/processed`);
+- **Banco e logs:** `data\warden_desk.db` e `data\warden_desk.log`.
+
+Para abrir o cockpit, basta rodar **1 comando** no PowerShell dentro de `c:\Marcel\rpg-os`:
 
 ```powershell
-$env:WARDEN_AUDIO_DIR = "C:\Audio\warden-kit-m0\processed"
 uv run warden-desk
 ```
 
@@ -208,9 +212,9 @@ Permite ajustar sem precisar editar arquivos:
 
 ## 10. Como Adicionar Novos Sons e Packs
 
-Os arquivos de áudio ficam **fora do repositório Git**, na sua pasta local (ex.: `C:\Audio\warden-kit-m0\`). Para adicionar novas músicas, ambientes ou SFX sem perder os já existentes:
+Os arquivos de áudio ficam centralizados em `audio-library\` (fora do Git pelo `.gitignore`). Para adicionar novas músicas, ambientes ou SFX sem perder os já existentes:
 
-1. Coloque os arquivos baixados nas subpastas de `C:\Audio\warden-kit-m0\inbox\`:
+1. Coloque os arquivos baixados nas subpastas de `audio-library\inbox\`:
    - Músicas: `inbox\music\<zona>\` (`routine`, `mystery`, `hunt`, `panic`, `horror`, `tragedy`, `isolation`, `paranoia`, `combat`)
    - Ambientes / Elementos / Camadas: `inbox\ambience\`, `inbox\elements\`, `inbox\layers\`
    - SFX: `inbox\sfx\<categoria>\` (`ship_mech`, `alert_combat`, `creature_horror`, `human`, `ambience`)
@@ -218,7 +222,7 @@ Os arquivos de áudio ficam **fora do repositório Git**, na sua pasta local (ex
 2. Rode o comando de ingestão incremental (trocando `--source` por `tabletop-audio`, `sonniss`, `incompetech`, `white-bat` ou `freesound`):
 
 ```powershell
-.venv\Scripts\python.exe scripts/import_drop.py --inbox "C:\Audio\warden-kit-m0\inbox" --output "C:\Audio\warden-kit-m0\processed" --source incompetech --reload
+.venv\Scripts\python.exe scripts/import_drop.py --inbox "audio-library\inbox" --output "audio-library\processed" --source incompetech --reload
 ```
 
 O script normaliza o volume automaticamente, converte para OGG Opus 48 kHz, corta silêncios de SFX, aplica *loop crossfade* em ambientes/camadas, atualiza o `library.yaml` preservando tudo o que já existe e recarrega o cockpit ao vivo.
