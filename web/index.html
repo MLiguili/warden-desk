@@ -202,9 +202,42 @@
             <label class="field-label" for="sceneThreat">AMEAÇA / CLOCK</label>
             <input class="field-input" id="sceneThreat" data-action="scene-threat" type="text" placeholder="Ameaça ou relógio de tensão..." />
           </div>
-          <div class="field-group field-group--grow">
-            <label class="field-label" for="sceneNotes">NOTAS DA SESSÃO (AUTOSAVE ≤ 2s)</label>
-            <textarea class="field-textarea" id="sceneNotes" data-action="scene-notes" placeholder="Anotações da sessão..."></textarea>
+          <div class="notes-workspace">
+            <div class="notes-toolbar">
+              <input class="search-input search-input--full" type="text" id="notesSearch" data-action="notes-search" placeholder="Buscar nota..." aria-label="Buscar nota" />
+              <button type="button" class="btn btn--primary btn--sm" id="btnNewNote" data-action="new-note">+ NOVA</button>
+            </div>
+
+            <div class="chips-row notes-cat-chips" id="notesCatChips" data-slot="notes-cat-chips" role="group" aria-label="Filtrar notas por categoria">
+              <button type="button" class="chip is-active" data-ncat="all">TODAS</button>
+              <button type="button" class="chip" data-ncat="session">SESSÃO</button>
+              <button type="button" class="chip" data-ncat="location">LOCAL</button>
+              <button type="button" class="chip" data-ncat="npc">NPC</button>
+              <button type="button" class="chip" data-ncat="clue">PISTA</button>
+              <button type="button" class="chip" data-ncat="general">GERAL</button>
+            </div>
+
+            <div class="notes-list" id="notesList" data-slot="notes-list" aria-label="Notas da campanha"></div>
+
+            <div class="note-editor">
+              <div class="note-meta-row">
+                <input class="field-input" id="noteTitle" type="text" maxlength="120" placeholder="Título da nota..." aria-label="Título da nota" />
+                <button type="button" class="btn btn--sm btn--danger" id="btnDeleteNote" data-action="delete-note" title="Excluir nota ativa" aria-label="Excluir nota ativa">×</button>
+              </div>
+              <div class="note-meta-grid">
+                <select class="field-input" id="noteCategory" aria-label="Categoria da nota">
+                  <option value="session">SESSÃO</option>
+                  <option value="location">LOCAL</option>
+                  <option value="npc">NPC</option>
+                  <option value="clue">PISTA</option>
+                  <option value="general">GERAL</option>
+                </select>
+                <select class="field-input" id="notePresetLink" aria-label="Vincular nota a um preset de cena">
+                  <option value="">— Sem cena —</option>
+                </select>
+              </div>
+              <textarea class="field-textarea note-editor-textarea" id="sceneNotes" data-action="scene-notes" placeholder="Anotações da nota... (autosave ≤ 2 s)"></textarea>
+            </div>
           </div>
         </div>
 

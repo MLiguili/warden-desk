@@ -1,10 +1,18 @@
 /**
  * Módulo UI do Painel Lateral do Warden (M3 — Épico F):
- * - Aba Cena & História (Objetivo/Ameaça sincronizados + Notas com autosave <= 2 s)
+ * - Aba Cena & História (Objetivo/Ameaça + múltiplas Notas com categorias, busca e autosave <= 2 s)
  * - Aba Tripulação (DP9: Health, Wounds, Stress >= 2, Condições, Pânico sem modal)
  * - Aba Bestiário (nasce vazio por direitos autorais; CRUD + busca)
  */
 import { showToast } from "./toast.js";
+
+const NOTE_CATEGORY_LABELS = {
+  session: "SESSÃO",
+  location: "LOCAL",
+  npc: "NPC",
+  clue: "PISTA",
+  general: "GERAL",
+};
 
 /**
  * Controlador do painel lateral recolhível do Warden.
@@ -23,6 +31,14 @@ export class WardenUI {
     this.autosaveBadge = document.getElementById("autosaveBadge");
     this.sceneObjective = document.getElementById("sceneObjective");
     this.sceneThreat = document.getElementById("sceneThreat");
+    this.notesSearch = document.getElementById("notesSearch");
+    this.btnNewNote = document.getElementById("btnNewNote");
+    this.notesCatChips = document.getElementById("notesCatChips");
+    this.notesList = document.getElementById("notesList");
+    this.noteTitle = document.getElementById("noteTitle");
+    this.noteCategory = document.getElementById("noteCategory");
+    this.notePresetLink = document.getElementById("notePresetLink");
+    this.btnDeleteNote = document.getElementById("btnDeleteNote");
     this.sceneNotes = document.getElementById("sceneNotes");
 
     this.crewFormContainer = document.getElementById("crewFormContainer");
@@ -35,6 +51,11 @@ export class WardenUI {
     this.showCrewForm = false;
     this.showBestiaryForm = false;
     this.editingCreatureId = null;
+
+    this.notesCategoryFilter = "all";
+    this.notesSearchQuery = "";
+    this.activeNoteId = null;
+    this._lastPresetLinkKey = "";
 
     this._notesTimer = null;
     this._presetTextTimer = null;
@@ -82,6 +103,26 @@ export class WardenUI {
     this.sceneThreat.addEventListener("input", onPresetSceneInput);
 
     this.sceneNotes.addEventListener("input", () => this._scheduleNotesSave());
+    this.noteTitle?.addEventListener("input", () => this._scheduleNotesSave());
+    this.noteCategory?.addEventListener("change", () => this._scheduleNotesSave(150));
+    this.notePresetLink?.addEventListener("change", () => this._scheduleNotesSave(150));
+
+    this.notesSearch?.addEventListener("input", (e) => {
+      this.notesSearchQuery = e.target.value;
+      this._renderNotesList();
+    });
+
+    this.notesCatChips?.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        this.notesCatChips.querySelectorAll(".chip").forEach((c) => c.classList.remove("is-active"));
+        chip.classList.add("is-active");
+        this.notesCategoryFilter = chip.dataset.ncat || "all";
+        this._renderNotesList();
+      });
+    });
+
+    this.btnNewNote?.addEventListener("click", () => this._createNewNote());
+    this.btnDeleteNote?.addEventListener("click", () => this._deleteActiveNote());
 
     document.getElementById("btnToggleCrewForm").addEventListener("click", () => {
       this.showCrewForm = !this.showCrewForm;
@@ -128,39 +169,236 @@ export class WardenUI {
     }
   }
 
-  /** Agenda autosave das notas da sessão em <= 2 s (`1000 ms`). @private */
-  _scheduleNotesSave() {
-    this._setAutosaveStatus("saving");
-    if (this._notesTimer) clearTimeout(this._notesTimer);
-    this._notesTimer = setTimeout(() => this._saveNotesNow(), 1000);
+  /** Retorna a nota ativa respeitando seleção manual e `is_current` do servidor. @private */
+  _getActiveNote() {
+    const notes = this.store.state.notes || [];
+    if (this.activeNoteId) {
+      const selected = notes.find((n) => n.id === this.activeNoteId);
+      if (selected) return selected;
+    }
+    return notes.find((n) => n.is_current) || notes[0] || null;
   }
 
-  /** Persiste a nota atual via `PUT /api/notes/{id}` ou `POST /api/notes`. @private */
+  /** Agenda autosave da nota ativa em <= 2 s (`900 ms` padrão). @private */
+  _scheduleNotesSave(delayMs = 900) {
+    this._setAutosaveStatus("saving");
+    if (this._notesTimer) clearTimeout(this._notesTimer);
+    this._notesTimer = setTimeout(() => {
+      this._notesTimer = null;
+      this._saveNotesNow();
+    }, delayMs);
+  }
+
+  /** Salva imediatamente qualquer edição pendente antes de trocar ou criar nota. @private */
+  async _flushPendingNoteSave() {
+    if (!this._notesTimer) return;
+    clearTimeout(this._notesTimer);
+    this._notesTimer = null;
+    await this._saveNotesNow();
+  }
+
+  /** Persiste título, categoria, vínculo opcional e conteúdo da nota ativa. @private */
   async _saveNotesNow() {
     const content = this.sceneNotes.value;
+    const rawTitle = (this.noteTitle?.value || "").trim();
+    const category = this.noteCategory?.value || "session";
+    const presetId = this.notePresetLink?.value || null;
     const notes = this.store.state.notes || [];
-    const current = notes.find((n) => n.is_current) || notes[0] || null;
+    const current = this._getActiveNote();
     const campaignId = this.store.state.session.active_campaign_id;
 
     try {
       let saved;
       if (current) {
-        saved = await this.api.updateNote(current.id, { content });
-        const nextNotes = notes.map((n) => (n.id === saved.id ? saved : n));
+        saved = await this.api.updateNote(current.id, {
+          title: rawTitle || current.title || "Sessão Atual",
+          content,
+          category,
+          preset_id: presetId,
+          is_current: true,
+        });
+        const nextNotes = notes.map((n) =>
+          n.id === saved.id ? saved : { ...n, is_current: false }
+        );
+        this.activeNoteId = saved.id;
         this.store.update({ notes: nextNotes });
       } else {
         saved = await this.api.createNote({
           campaign_id: campaignId,
-          title: "Sessão Atual",
+          title: rawTitle || "Sessão Atual",
           content,
+          category,
+          preset_id: presetId,
           is_current: true,
         });
-        this.store.update({ notes: [saved, ...notes] });
+        this.activeNoteId = saved.id;
+        this.store.update({
+          notes: [saved, ...notes.map((n) => ({ ...n, is_current: false }))],
+        });
       }
       this._setAutosaveStatus("saved");
     } catch {
       this._setAutosaveStatus("error", () => this._saveNotesNow());
     }
+  }
+
+  /** Cria nova nota na categoria filtrada sem alterar o áudio ao vivo. @private */
+  async _createNewNote() {
+    await this._flushPendingNoteSave();
+    const notes = this.store.state.notes || [];
+    const campaignId = this.store.state.session.active_campaign_id;
+    const defaultCategory =
+      this.notesCategoryFilter !== "all" ? this.notesCategoryFilter : "session";
+
+    try {
+      const created = await this.api.createNote({
+        campaign_id: campaignId,
+        title: "Nova Nota",
+        content: "",
+        category: defaultCategory,
+        preset_id: null,
+        is_current: true,
+      });
+      this.activeNoteId = created.id;
+      this.store.update({
+        notes: [created, ...notes.map((n) => ({ ...n, is_current: false }))],
+      });
+      this.noteTitle?.focus();
+      this.noteTitle?.select();
+      this._setAutosaveStatus("saved");
+    } catch (err) {
+      showToast(err.message || "Falha ao criar nota.", "warn");
+    }
+  }
+
+  /** Alterna a nota ativa persistindo `is_current` para restauração pós-F5. @private */
+  async _selectNote(noteId) {
+    if (this._getActiveNote()?.id === noteId) return;
+    await this._flushPendingNoteSave();
+    this.activeNoteId = noteId;
+    const notes = this.store.state.notes || [];
+    const nextNotes = notes.map((n) => ({ ...n, is_current: n.id === noteId }));
+    this.store.update({ notes: nextNotes });
+    try {
+      const updated = await this.api.updateNote(noteId, { is_current: true });
+      this.store.update({
+        notes: (this.store.state.notes || []).map((n) =>
+          n.id === updated.id ? updated : { ...n, is_current: false }
+        ),
+      });
+    } catch {
+      showToast("Não foi possível fixar a nota ativa.", "warn");
+    }
+  }
+
+  /** Exclui a nota ativa após confirmação do Warden. @private */
+  async _deleteActiveNote() {
+    const current = this._getActiveNote();
+    if (!current) return;
+    if (!window.confirm(`Excluir a nota "${current.title}"?`)) return;
+    if (this._notesTimer) {
+      clearTimeout(this._notesTimer);
+      this._notesTimer = null;
+    }
+    try {
+      await this.api.deleteNote(current.id);
+      const remaining = await this.api.listNotes(
+        this.store.state.session.active_campaign_id || ""
+      );
+      this.activeNoteId = remaining.find((n) => n.is_current)?.id || remaining[0]?.id || null;
+      this.store.update({ notes: remaining });
+      this._setAutosaveStatus("saved");
+      showToast(`Nota "${current.title}" removida.`, "ok");
+    } catch (err) {
+      showToast(err.message || "Falha ao excluir nota.", "warn");
+    }
+  }
+
+  /** Sincroniza opções de Presets de Cena no seletor de vínculo da nota. @private */
+  _renderNotePresetOptions(selectedPresetId) {
+    if (!this.notePresetLink) return;
+    const presets = this.store.state.presets || [];
+    const key = presets.map((p) => `${p.id}:${p.name}`).join("|");
+    if (key !== this._lastPresetLinkKey) {
+      this._lastPresetLinkKey = key;
+      this.notePresetLink.innerHTML = "";
+      const emptyOpt = document.createElement("option");
+      emptyOpt.value = "";
+      emptyOpt.textContent = "— Sem cena —";
+      this.notePresetLink.appendChild(emptyOpt);
+
+      presets.forEach((preset) => {
+        const opt = document.createElement("option");
+        opt.value = preset.id;
+        opt.textContent = preset.name;
+        this.notePresetLink.appendChild(opt);
+      });
+    }
+    if (document.activeElement !== this.notePresetLink) {
+      this.notePresetLink.value = selectedPresetId || "";
+    }
+  }
+
+  /** Renderiza a lista filtrada de notas da campanha na aba Cena. @private */
+  _renderNotesList() {
+    if (!this.notesList) return;
+    const notes = this.store.state.notes || [];
+    const presetsById = new Map((this.store.state.presets || []).map((p) => [p.id, p]));
+    const activeNote = this._getActiveNote();
+    const query = (this.notesSearchQuery || "").trim().toLowerCase();
+
+    const filtered = notes.filter((note) => {
+      const catOk =
+        this.notesCategoryFilter === "all" || (note.category || "session") === this.notesCategoryFilter;
+      const qOk =
+        !query ||
+        (note.title || "").toLowerCase().includes(query) ||
+        (note.content || "").toLowerCase().includes(query);
+      return catOk && qOk;
+    });
+
+    this.notesList.innerHTML = "";
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "preset-empty-hint";
+      empty.textContent =
+        notes.length === 0 ? "Nenhuma nota ainda — clique em + NOVA." : "Nenhuma nota encontrada.";
+      this.notesList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((note) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isActive = activeNote?.id === note.id;
+      btn.className = `note-item ${isActive ? "is-active" : ""}`;
+      btn.dataset.noteId = note.id;
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "note-item-title";
+      titleSpan.textContent = note.title || "Sem título";
+
+      const metaSpan = document.createElement("span");
+      metaSpan.className = "note-item-meta";
+
+      if (note.preset_id && presetsById.has(note.preset_id)) {
+        const linkHint = document.createElement("span");
+        linkHint.className = "note-cat-pill";
+        linkHint.textContent = "CENA";
+        linkHint.title = `Vinculada a: ${presetsById.get(note.preset_id).name}`;
+        metaSpan.appendChild(linkHint);
+      }
+
+      const catKey = note.category || "session";
+      const catPill = document.createElement("span");
+      catPill.className = `note-cat-pill note-cat-pill--${catKey}`;
+      catPill.textContent = NOTE_CATEGORY_LABELS[catKey] || "SESSÃO";
+      metaSpan.appendChild(catPill);
+
+      btn.append(titleSpan, metaSpan);
+      btn.addEventListener("click", () => this._selectNote(note.id));
+      this.notesList.appendChild(btn);
+    });
   }
 
   /** Renderiza todas as abas do Painel do Warden preservando foco em inputs ativos. */
@@ -172,7 +410,7 @@ export class WardenUI {
 
   /** Sincroniza campos da aba Cena & História quando não estão em edição. @private */
   _renderSceneInputs() {
-    const { notes, presets, session } = this.store.state;
+    const { presets, session } = this.store.state;
     const activePreset = presets.find((p) => p.id === session.active_preset_id);
     if (activePreset) {
       if (document.activeElement !== this.sceneObjective) {
@@ -183,9 +421,34 @@ export class WardenUI {
       }
     }
 
-    const currentNote = notes.find((n) => n.is_current) || notes[0];
-    if (currentNote && document.activeElement !== this.sceneNotes) {
-      this.sceneNotes.value = currentNote.content || "";
+    const currentNote = this._getActiveNote();
+    this._renderNotePresetOptions(currentNote?.preset_id || "");
+    this._renderNotesList();
+
+    if (this.btnDeleteNote) {
+      this.btnDeleteNote.disabled = !currentNote;
+    }
+
+    if (currentNote) {
+      if (this.noteTitle && document.activeElement !== this.noteTitle) {
+        this.noteTitle.value = currentNote.title || "";
+      }
+      if (this.noteCategory && document.activeElement !== this.noteCategory) {
+        this.noteCategory.value = currentNote.category || "session";
+      }
+      if (document.activeElement !== this.sceneNotes) {
+        this.sceneNotes.value = currentNote.content || "";
+      }
+    } else {
+      if (this.noteTitle && document.activeElement !== this.noteTitle) {
+        this.noteTitle.value = "";
+      }
+      if (this.noteCategory && document.activeElement !== this.noteCategory) {
+        this.noteCategory.value = "session";
+      }
+      if (document.activeElement !== this.sceneNotes) {
+        this.sceneNotes.value = "";
+      }
     }
   }
 

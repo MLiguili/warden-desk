@@ -27,6 +27,7 @@ from app.models.schemas import (
     CrewMemberCreate,
     CrewMemberDTO,
     CrewMemberPatch,
+    NoteCategory,
     SessionNoteCreate,
     SessionNoteDTO,
     SessionNoteUpdate,
@@ -102,17 +103,42 @@ def _creature_to_dto(row: Creature) -> CreatureDTO:
     )
 
 
+VALID_NOTE_CATEGORIES = {"session", "location", "npc", "clue", "general"}
+
+
 def _note_to_dto(row: SessionNote) -> SessionNoteDTO:
     """Serializa `SessionNote` para `SessionNoteDTO`."""
+    raw_cat = (row.category or "session").lower()
+    category: NoteCategory = raw_cat if raw_cat in VALID_NOTE_CATEGORIES else "session"  # type: ignore[assignment]
     return SessionNoteDTO(
         id=row.id,
         campaign_id=row.campaign_id,
         title=row.title,
         content=row.content,
+        category=category,
+        preset_id=row.preset_id,
         is_current=row.is_current,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def _clear_other_current_notes(
+    session: Session,
+    campaign_id: str,
+    keep_id: str | None = None,
+) -> None:
+    """Desmarca `is_current` nas outras notas da campanha para preservar restauração pós-F5."""
+    others = session.exec(
+        select(SessionNote).where(
+            SessionNote.campaign_id == campaign_id,
+            SessionNote.is_current == True,  # noqa: E712
+        )
+    ).all()
+    for other in others:
+        if keep_id is None or other.id != keep_id:
+            other.is_current = False
+            session.add(other)
 
 
 # ----------------------------------------------------------------------------
@@ -364,31 +390,48 @@ def delete_creature(creature_id: str, session: SessionDep) -> None:
 
 
 # ----------------------------------------------------------------------------
-# NOTAS DE SESSÃO (F1 — autosave <= 2 s)
+# NOTAS DE SESSÃO (F1 — múltiplas notas, categorias, busca e autosave <= 2 s)
 # ----------------------------------------------------------------------------
 @router.get("/notes", response_model=list[SessionNoteDTO])
 def list_notes(
     session: SessionDep,
     campaign_id: str | None = Query(default=None),
+    category: Annotated[NoteCategory | None, Query()] = None,
+    q: str | None = Query(default=None),
 ) -> list[SessionNoteDTO]:
-    """Lista as notas de sessão da campanha ordenadas pela mais recente."""
+    """Lista notas da campanha com filtros opcionais por categoria e texto (`title`/`content`)."""
     target_campaign = _resolve_campaign_id(session, campaign_id)
+    stmt = select(SessionNote).where(SessionNote.campaign_id == target_campaign)
+    if category is not None:
+        stmt = stmt.where(SessionNote.category == category)
     rows = session.exec(
-        select(SessionNote)
-        .where(SessionNote.campaign_id == target_campaign)
-        .order_by(SessionNote.is_current.desc(), SessionNote.updated_at.desc())  # type: ignore[attr-defined]
+        stmt.order_by(SessionNote.is_current.desc(), SessionNote.updated_at.desc())  # type: ignore[attr-defined]
     ).all()
+
+    query = q.strip().lower() if q else ""
+    if query:
+        rows = [
+            row
+            for row in rows
+            if query in (row.title or "").lower() or query in (row.content or "").lower()
+        ]
     return [_note_to_dto(row) for row in rows]
 
 
 @router.post("/notes", response_model=SessionNoteDTO, status_code=status.HTTP_201_CREATED)
 def create_note(payload: SessionNoteCreate, session: SessionDep) -> SessionNoteDTO:
-    """Cria uma nota de sessão para a campanha."""
+    """Cria uma nota de sessão para a campanha, atualizando `is_current` quando ativo."""
     campaign_id = _resolve_campaign_id(session, payload.campaign_id)
+    if payload.is_current:
+        _clear_other_current_notes(session, campaign_id)
+
+    clean_preset = payload.preset_id.strip() if payload.preset_id else None
     row = SessionNote(
         campaign_id=campaign_id,
         title=payload.title.strip(),
         content=payload.content,
+        category=payload.category,
+        preset_id=clean_preset or None,
         is_current=payload.is_current,
     )
     session.add(row)
@@ -403,16 +446,25 @@ def update_note(
     payload: SessionNoteUpdate,
     session: SessionDep,
 ) -> SessionNoteDTO:
-    """Salva alterações da nota de sessão (usado no autosave <= 2 s)."""
+    """Salva alterações da nota de sessão (autosave <= 2 s e troca de nota ativa)."""
     row = session.get(SessionNote, note_id)
     if not row:
         raise_api_error(404, "NOTE_NOT_FOUND", f"Nota '{note_id}' não encontrada.")
 
     if payload.title is not None:
-        row.title = payload.title.strip()
+        clean_title = payload.title.strip()
+        if clean_title:
+            row.title = clean_title
     if payload.content is not None:
         row.content = payload.content
+    if payload.category is not None:
+        row.category = payload.category
+    if "preset_id" in payload.model_fields_set:
+        clean_preset = payload.preset_id.strip() if payload.preset_id else None
+        row.preset_id = clean_preset or None
     if payload.is_current is not None:
+        if payload.is_current:
+            _clear_other_current_notes(session, row.campaign_id, keep_id=row.id)
         row.is_current = payload.is_current
     row.updated_at = utc_now()
 
@@ -424,9 +476,22 @@ def update_note(
 
 @router.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_note(note_id: str, session: SessionDep) -> None:
-    """Remove uma nota de sessão pelo ID."""
+    """Remove uma nota de sessão promovendo a mais recente caso fosse a ativa."""
     row = session.get(SessionNote, note_id)
     if not row:
         raise_api_error(404, "NOTE_NOT_FOUND", f"Nota '{note_id}' não encontrada.")
+    was_current = row.is_current
+    campaign_id = row.campaign_id
     session.delete(row)
+    session.flush()
+
+    if was_current:
+        fallback = session.exec(
+            select(SessionNote)
+            .where(SessionNote.campaign_id == campaign_id)
+            .order_by(SessionNote.updated_at.desc())  # type: ignore[attr-defined]
+        ).first()
+        if fallback:
+            fallback.is_current = True
+            session.add(fallback)
     session.commit()

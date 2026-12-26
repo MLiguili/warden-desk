@@ -12,6 +12,7 @@ AssetType = Literal["music", "ambience", "variant", "element", "layer", "sfx", "
 VariantKey = Literal["normal", "emergency", "no_power"]
 EnvironmentCategory = Literal["ship", "station", "surface", "custom"]
 FavoriteTargetType = Literal["environment", "sfx"]
+NoteCategory = Literal["session", "location", "npc", "clue", "general"]
 
 
 def raise_api_error(status_code: int, code: str, message: str) -> NoReturn:
@@ -490,19 +491,23 @@ class CreatureDTO(BaseModel):
 
 
 class SessionNoteCreate(BaseModel):
-    """Payload de criação de nota de sessão."""
+    """Payload de criação de nota de sessão (Issue #19)."""
 
     campaign_id: str | None = None
     title: str = Field(default="Sessão Atual", min_length=1, max_length=120)
     content: str = ""
+    category: NoteCategory = "session"
+    preset_id: str | None = Field(default=None, max_length=64)
     is_current: bool = True
 
 
 class SessionNoteUpdate(BaseModel):
-    """Payload de autosave de nota de sessão."""
+    """Payload de autosave e organização de nota de sessão (Issue #19)."""
 
     title: str | None = Field(default=None, min_length=1, max_length=120)
     content: str | None = None
+    category: NoteCategory | None = None
+    preset_id: str | None = Field(default=None, max_length=64)
     is_current: bool | None = None
 
 
@@ -513,6 +518,8 @@ class SessionNoteDTO(BaseModel):
     campaign_id: str
     title: str
     content: str
+    category: NoteCategory = "session"
+    preset_id: str | None = None
     is_current: bool
     created_at: datetime
     updated_at: datetime
