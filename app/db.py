@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import Engine, event
+from sqlalchemy import Engine, event, text
 from sqlmodel import Session, create_engine, select
 
 from app.config import Settings
@@ -41,13 +41,33 @@ def create_db_engine(db_path: Path) -> Engine:
     return engine
 
 
+def _migrate_session_notes_columns(engine: Engine) -> None:
+    """Garante colunas `category` e `preset_id` em bancos SQLite legados (Issue #19)."""
+    with engine.begin() as conn:
+        cols = {
+            row[1] for row in conn.execute(text("PRAGMA table_info(session_notes);")).fetchall()
+        }
+        if not cols:
+            return
+        if "category" not in cols:
+            conn.execute(
+                text(
+                    "ALTER TABLE session_notes "
+                    "ADD COLUMN category VARCHAR(24) NOT NULL DEFAULT 'session';"
+                )
+            )
+        if "preset_id" not in cols:
+            conn.execute(text("ALTER TABLE session_notes ADD COLUMN preset_id VARCHAR(64);"))
+
+
 def init_db(engine: Engine, settings: Settings) -> None:
-    """Cria as tabelas e garante registros iniciais (preferências, campanha e sessão)."""
+    """Cria as tabelas, migra colunas legadas e garante registros iniciais."""
     from sqlmodel import SQLModel
 
     from app.models import db_models as _db_models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
+    _migrate_session_notes_columns(engine)
 
     with Session(engine) as session:
         meta = session.get(SchemaMeta, CURRENT_SCHEMA_VERSION)

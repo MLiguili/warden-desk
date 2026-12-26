@@ -166,7 +166,7 @@ Ao terminar de configurar o rascunho, escolha:
 
 A coluna da direita concentra a consulta rápida da sessão — e pode ser recolhida a qualquer momento clicando em **`WARDEN ▸`** para dar mais espaço ao Sound Manager.
 
-- **Aba `CENA`:** exibe o **Objetivo** e a **Ameaça / Clock** ligados ao preset ativo + bloco de **Notas da Sessão** com salvamento automático (`● SALVANDO...` → `● SALVO` em até 2 s).
+- **Aba `CENA`:** exibe o **Objetivo** e a **Ameaça / Clock** ligados ao preset ativo + bloco de **Múltiplas Notas** organizáveis com busca rápida (`Buscar nota...`), filtros por categoria (**`TODAS`**, **`SESSÃO`**, **`LOCAL`**, **`NPC`**, **`PISTA`**, **`GERAL`**), botão **`+ NOVA`**, título editável inline, vínculo opcional a um Preset de Cena, botão **`×`** para excluir e salvamento automático (`● SALVANDO...` → `● SALVO` em até 2 s) sem perder o foco nem alterar o áudio ao vivo.
 - **Aba `TRIPULAÇÃO`:** cards compactos com ajuste de **Health**, **Wounds** e **Stress** (mínimo `2`, conforme *Mothership 1e*) em 1 clique nos botões **`−` / `+`** (sem abrir modais). Você pode adicionar tags de condição digitando e apertando **`Enter`** e registrar o último resultado da Tabela de Pânico direto no card.
 - **Aba `BESTIÁRIO`:** cadastro e busca rápida das criaturas da sua aventura (nasce vazio por padrão; você cadastra suas próprias ameaças com Combat, Instinct, HP/Wounds, Dano e notas táticas).
 

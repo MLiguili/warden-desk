@@ -217,10 +217,18 @@ export class ApiClient {
     return this._request(`/bestiary/${encodeURIComponent(creatureId)}`, { method: "DELETE" });
   }
 
-  /** Lista notas de sessão. */
-  listNotes(campaignId = "") {
-    const qs = campaignId ? `?campaign_id=${encodeURIComponent(campaignId)}` : "";
-    return this._request(`/notes${qs}`);
+  /** Lista notas de sessão com filtros opcionais de campanha, categoria e busca. */
+  listNotes(params = "") {
+    if (typeof params === "string") {
+      const qs = params ? `?campaign_id=${encodeURIComponent(params)}` : "";
+      return this._request(`/notes${qs}`);
+    }
+    const search = new URLSearchParams();
+    if (params?.campaignId) search.set("campaign_id", params.campaignId);
+    if (params?.category && params.category !== "all") search.set("category", params.category);
+    if (params?.q && params.q.trim()) search.set("q", params.q.trim());
+    const qs = search.toString();
+    return this._request(`/notes${qs ? `?${qs}` : ""}`);
   }
 
   /** Cria nota de sessão. */
@@ -234,6 +242,11 @@ export class ApiClient {
       method: "PUT",
       body: JSON.stringify(data),
     });
+  }
+
+  /** Exclui nota de sessão pelo ID. */
+  deleteNote(noteId) {
+    return this._request(`/notes/${encodeURIComponent(noteId)}`, { method: "DELETE" });
   }
 
   /**

@@ -164,7 +164,7 @@ class Creature(SQLModel, table=True):
 
 
 class SessionNote(SQLModel, table=True):
-    """Notas livres de sessão da campanha com autosave (F1)."""
+    """Notas livres de sessão da campanha com autosave, categoria e vínculo opcional (F1 / #19)."""
 
     __tablename__ = "session_notes"
 
@@ -172,6 +172,8 @@ class SessionNote(SQLModel, table=True):
     campaign_id: str = Field(foreign_key="campaigns.id", ondelete="CASCADE", index=True)
     title: str = Field(max_length=120)
     content: str = Field(default="")
+    category: str = Field(default="session", max_length=24)
+    preset_id: str | None = Field(default=None, max_length=64)
     is_current: bool = Field(default=True)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
