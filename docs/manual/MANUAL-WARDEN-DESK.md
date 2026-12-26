@@ -64,7 +64,7 @@ A tela foi pensada para caber sem rolagem em notebooks (`1366×768` ou maiores),
 | Área | Onde fica | Para que serve |
 |---|---|---|
 | **1. Barra Superior (Topbar)** | Topo da tela | `INICIAR SESSÃO` / `ÁUDIO ATIVO`, **`MIXER`**, volume **`MST` (Master)**, **`BIBLIOTECA`**, **Configurações (⚙)** e **`PANIC MUTE`** (sempre visível no canto direito). |
-| **2. Barra de Presets** | Logo abaixo da Topbar | Abas das suas cenas salvas (`01. Doca de Carga`, `02. Corredor Escuro`...), botões **`+ PREPARAR`** (edição em silêncio), **`+ PRESET`** (salva o estado atual) e **`WARDEN ▸`** (recolhe/expande o painel lateral). |
+| **2. Barra de Presets** | Logo abaixo da Topbar | Abas das suas cenas salvas (`01. Doca de Carga`, `02. Corredor Escuro`...), botões **`+ PREPARAR`** (edição em silêncio), **`+ PRESET`** (salva o estado atual), **`◂ SOM`** / **`SOM ▸`** (recolhe/expande o Sound Manager) e **`WARDEN ▸`** / **`◂ WARDEN`** (recolhe/expande o painel lateral). |
 | **3. Sound Manager** | Área principal (esquerda/centro) | **Roda de Mood + Combate**, **Ambiente & Camadas** e **Sons Únicos (SFX) + Stinger**. |
 | **4. Apoio do Warden** | Coluna direita (recolhível) | Abas **`CENA`**, **`TRIPULAÇÃO`** e **`BESTIÁRIO`**. |
 
@@ -164,7 +164,7 @@ Ao terminar de configurar o rascunho, escolha:
 
 ## 7. Apoio do Warden (Cena, Tripulação e Bestiário)
 
-A coluna da direita concentra a consulta rápida da sessão — e pode ser recolhida a qualquer momento clicando em **`WARDEN ▸`** para dar mais espaço ao Sound Manager.
+A coluna da direita concentra a consulta rápida da sessão — você pode recolher **`WARDEN ▸`** para dar mais espaço ao Sound Manager, ou recolher **`◂ SOM`** para transformar o Painel do Warden na área principal (com o Mood ativo visível no trilho esquerdo e áudio tocando normalmente). Por segurança, o sistema nunca deixa ambos recolhidos ao mesmo tempo.
 
 - **Aba `CENA`:** exibe o **Objetivo** e a **Ameaça / Clock** ligados ao preset ativo + bloco de **Múltiplas Notas** organizáveis com busca rápida (`Buscar nota...`), filtros por categoria (**`TODAS`**, **`SESSÃO`**, **`LOCAL`**, **`NPC`**, **`PISTA`**, **`GERAL`**), botão **`+ NOVA`**, título editável inline, vínculo opcional a um Preset de Cena, botão **`×`** para excluir e salvamento automático (`● SALVANDO...` → `● SALVO` em até 2 s) sem perder o foco nem alterar o áudio ao vivo.
 - **Aba `TRIPULAÇÃO`:** cards compactos com ajuste de **Health**, **Wounds** e **Stress** (mínimo `2`, conforme *Mothership 1e*) em 1 clique nos botões **`−` / `+`** (sem abrir modais). Você pode adicionar tags de condição digitando e apertando **`Enter`** e registrar o último resultado da Tabela de Pânico direto no card.

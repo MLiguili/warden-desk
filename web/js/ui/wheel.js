@@ -270,6 +270,13 @@ export class MoodWheelUI {
     document.body.setAttribute("data-mood", session.combat_mode ? "combat" : activeId);
     document.body.setAttribute("data-combat", String(Boolean(session.combat_mode)));
 
+    const soundRailMoodEl = document.getElementById("soundRailMood");
+    if (soundRailMoodEl) {
+      soundRailMoodEl.textContent = session.combat_mode
+        ? "COMBATE"
+        : SHORT_LABELS[activeId] || activeId.toUpperCase();
+    }
+
     if (!this.xfadeBar.classList.contains("is-running")) {
       this.xfadeMeta.textContent = `XFADE ${Number(config.crossfade_seconds || 3.0).toFixed(1)}s`;
     }

@@ -244,13 +244,47 @@ async function bootstrap() {
   new ModalsUI({ store, engine, api });
   const wardenUI = new WardenUI({ store, api });
 
-  // Painel Warden recolhível
-  const toggleWarden = () => {
-    const collapsed = document.body.classList.toggle("warden-collapsed");
-    store.update({ wardenPanelOpen: !collapsed });
-    const btn = document.getElementById("btnToggleWarden");
-    if (btn) btn.textContent = collapsed ? "◂ WARDEN" : "WARDEN ▸";
+  // Painéis laterais recolhíveis (mutuamente exclusivos — Issue #20)
+  const applyPanelState = ({ soundCollapsed, wardenCollapsed }) => {
+    const safeWardenCollapsed = soundCollapsed ? false : wardenCollapsed;
+    const safeSoundCollapsed = safeWardenCollapsed ? false : soundCollapsed;
+
+    document.body.classList.toggle("is-sound-collapsed", safeSoundCollapsed);
+    document.body.classList.toggle("warden-collapsed", safeWardenCollapsed);
+    store.update({
+      soundManagerOpen: !safeSoundCollapsed,
+      wardenPanelOpen: !safeWardenCollapsed,
+    });
+
+    const btnSound = document.getElementById("btnToggleSound");
+    if (btnSound) btnSound.textContent = safeSoundCollapsed ? "SOM ▸" : "◂ SOM";
+
+    const btnWarden = document.getElementById("btnToggleWarden");
+    if (btnWarden) btnWarden.textContent = safeWardenCollapsed ? "◂ WARDEN" : "WARDEN ▸";
   };
+
+  const toggleSound = () => {
+    const nextSoundCollapsed = !document.body.classList.contains("is-sound-collapsed");
+    applyPanelState({
+      soundCollapsed: nextSoundCollapsed,
+      wardenCollapsed: nextSoundCollapsed
+        ? false
+        : document.body.classList.contains("warden-collapsed"),
+    });
+  };
+
+  const toggleWarden = () => {
+    const nextWardenCollapsed = !document.body.classList.contains("warden-collapsed");
+    applyPanelState({
+      soundCollapsed: nextWardenCollapsed
+        ? false
+        : document.body.classList.contains("is-sound-collapsed"),
+      wardenCollapsed: nextWardenCollapsed,
+    });
+  };
+
+  document.getElementById("btnToggleSound")?.addEventListener("click", toggleSound);
+  document.getElementById("btnExpandSound")?.addEventListener("click", toggleSound);
   document.getElementById("btnToggleWarden")?.addEventListener("click", toggleWarden);
   document.getElementById("btnExpandWarden")?.addEventListener("click", toggleWarden);
 
