@@ -756,8 +756,10 @@ body[data-combat="true"] .btn--combat {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: minmax(52px, 1fr);
+  grid-auto-rows: minmax(64px, auto);
+  align-content: start;
   gap: 6px;
+  padding-right: 4px;
   overflow-y: auto;
 }
 
@@ -778,15 +780,17 @@ body.warden-collapsed .sfx-grid {
 
 .sfx-pad {
   position: relative;
+  min-height: 64px;
   background: var(--bg-card);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 3px 8px 5px 4px;
+  padding: 4px 10px 8px 6px;
   text-align: left;
   color: var(--text-main);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 2px;
   cursor: pointer;
   transition: border-color var(--dur-fast), background-color var(--dur-fast), transform 80ms;
 }
@@ -847,6 +851,10 @@ body.warden-collapsed .sfx-grid {
   color: var(--accent-amber);
 }
 
+.sfx-pad .fav-star {
+  margin: -4px 0 -4px -2px;
+}
+
 .kbd-hint {
   font-family: var(--mono);
   font-size: 11px;
@@ -859,6 +867,8 @@ body.warden-collapsed .sfx-grid {
 .sfx-pad-name {
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.25;
+  padding-left: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
