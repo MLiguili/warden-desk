@@ -174,6 +174,33 @@ export class AmbienceMixerController {
   }
 
   /**
+   * Troca diretamente o asset do Som Base ao vivo com crossfade suave,
+   * respeitando o `intensityGain` (e, portanto, o Modo Silêncio).
+   * @param {string | null} assetId - ID do asset (`ambience`, `variant` ou `layer`).
+   */
+  async setBaseAsset(assetId) {
+    const fadeSec = this.getConfig().crossfade_seconds ?? 3.0;
+    const prevDeck = this.activeBaseDeck;
+
+    if (!assetId) {
+      this._stopLoopNode(prevDeck, fadeSec);
+      this.activeBaseDeck = null;
+      return;
+    }
+
+    const nextDeck = await this._startLoopNode(assetId, this.intensityGain, fadeSec, 1.0);
+    if (prevDeck) {
+      this._stopLoopNode(prevDeck, fadeSec);
+    }
+    this.activeBaseDeck = nextDeck;
+    this.emit("engine:crossfadeProgress", {
+      channel: "ambience",
+      progress: 1,
+      active: false,
+    });
+  }
+
+  /**
    * Ajusta a intensidade global (0..1) do ambiente base e dos elementos.
    * Quando silenciado pelo mood (`silence`), memoriza o nível para retorno suave.
    * @param {number} intensity01 - Valor normalizado entre 0.0 e 1.0.

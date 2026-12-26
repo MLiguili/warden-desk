@@ -121,8 +121,14 @@
               <span class="amb-name" id="ambName" data-slot="ambience-name">SEM AMBIENTE</span>
               <span class="module-meta" id="ambCategory" data-slot="ambience-category">—</span>
             </div>
-            <span class="amb-silenced-badge is-hidden" id="ambSilencedBadge" data-slot="ambience-silenced-badge">SILENCIADO PELO MOOD</span>
-            <span class="module-meta tabular" id="ambXfadeMeta" data-slot="ambience-status">LOOP SEM EMENDA</span>
+            <div class="amb-header-right">
+              <label class="amb-base-picker" for="ambBaseSelect" title="Trocar o Som Base da variante atual ao vivo">
+                <span class="amb-base-label">BASE</span>
+                <select class="amb-base-select" id="ambBaseSelect" data-action="select-base-asset" aria-label="Som Base do Ambiente"></select>
+              </label>
+              <span class="amb-silenced-badge is-hidden" id="ambSilencedBadge" data-slot="ambience-silenced-badge">SILENCIADO PELO MOOD</span>
+              <span class="module-meta tabular" id="ambXfadeMeta" data-slot="ambience-status">LOOP</span>
+            </div>
           </div>
 
           <div class="amb-controls-row">
@@ -231,8 +237,55 @@
     <div class="drawer" id="ambCatalogDrawer" data-overlay="ambience_drawer" role="dialog" aria-label="Catálogo de Ambientes">
       <div class="module-header">
         <h2 class="module-title">CATÁLOGO DE AMBIENTES</h2>
-        <button class="btn btn--sm" id="btnCloseAmbCatalog" data-action="close-overlay">FECHAR ×</button>
+        <div class="amb-drawer-actions">
+          <button class="btn btn--primary btn--sm" id="btnNewCustomEnv" data-action="new-custom-env">+ CRIAR AMBIENTE</button>
+          <button class="btn btn--sm" id="btnCloseAmbCatalog" data-action="close-overlay">FECHAR ×</button>
+        </div>
       </div>
+
+      <form class="custom-env-form is-hidden" id="customEnvFormPanel" aria-label="Formulário de ambiente personalizado">
+        <div class="module-header">
+          <h3 class="editor-section-title" id="ceFormTitle">CRIAR AMBIENTE PERSONALIZADO</h3>
+          <button type="button" class="btn btn--sm" id="btnCancelCustomEnv">CANCELAR</button>
+        </div>
+        <div class="editor-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="ceName">NOME</label>
+            <input class="field-input" type="text" id="ceName" maxlength="80" placeholder="Ex.: Hangar de Carga" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ceCategory">CATEGORIA</label>
+            <select class="field-input" id="ceCategory">
+              <option value="ship">NAVE</option>
+              <option value="station">ESTAÇÃO</option>
+              <option value="surface">SUPERFÍCIE</option>
+              <option value="custom" selected>CUSTOM</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ceVarNormal">SOM BASE (NORMAL — OBRIGATÓRIO)</label>
+          <select class="field-input" id="ceVarNormal" required></select>
+        </div>
+        <div class="editor-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="ceVarEmergency">EMERGÊNCIA (OPC.)</label>
+            <select class="field-input" id="ceVarEmergency"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ceVarNoPower">SEM ENERGIA (OPC.)</label>
+            <select class="field-input" id="ceVarNoPower"></select>
+          </div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">ELEMENTOS CONTEXTUAIS (ATÉ 5)</span>
+          <div class="ce-elements-list" id="ceElementsList"></div>
+        </div>
+        <div class="ce-form-footer">
+          <button type="submit" class="btn btn--primary btn--sm" id="btnSaveCustomEnv">SALVAR AMBIENTE</button>
+        </div>
+      </form>
+
       <div class="chips-row" id="ambCatChips" data-slot="ambience-cat-chips">
         <button class="chip is-active" data-acat="all">TODOS</button>
         <button class="chip" data-acat="fav">★ FAV</button>

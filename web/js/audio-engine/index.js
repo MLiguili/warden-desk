@@ -203,6 +203,15 @@ export class AudioEngine extends EventTarget {
   }
 
   /**
+   * Troca diretamente o Som Base ao vivo com crossfade suave (Issue #15).
+   * @param {string | null} assetId - ID do asset (`ambience`, `variant` ou `layer`).
+   */
+  async setBaseAsset(assetId) {
+    if (this.isLocked || !this.ambienceController) return;
+    await this.ambienceController.setBaseAsset(assetId);
+  }
+
+  /**
    * Ajusta a intensidade global (0..1) do ambiente base e elementos.
    * @param {number} intensity01
    */

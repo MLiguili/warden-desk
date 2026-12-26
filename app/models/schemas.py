@@ -116,8 +116,31 @@ class EnvironmentDTO(BaseModel):
     icon: str | None = None
     tags: list[str] = Field(default_factory=list)
     is_favorite: bool = False
+    is_custom: bool = False
     variants: dict[VariantKey, str]
     elements: list[EnvironmentElementDTO] = Field(default_factory=list, max_length=5)
+
+
+class CustomEnvironmentElementInput(BaseModel):
+    """Elemento contextual informado ao criar/editar um ambiente personalizado."""
+
+    id: str | None = Field(default=None, max_length=80)
+    name: str = Field(min_length=1, max_length=60)
+    icon: str | None = Field(default=None, max_length=40)
+    asset_id: str = Field(min_length=1, max_length=120)
+    default_gain: float = Field(default=0.7, ge=0.0, le=1.0)
+
+
+class CustomEnvironmentUpsertRequest(BaseModel):
+    """Payload de criação/atualização de ambiente personalizado (Issue #15)."""
+
+    id: str | None = Field(default=None, max_length=80)
+    name: str = Field(min_length=1, max_length=80)
+    category: EnvironmentCategory = "custom"
+    icon: str | None = Field(default=None, max_length=40)
+    tags: list[str] = Field(default_factory=list)
+    variants: dict[VariantKey, str]
+    elements: list[CustomEnvironmentElementInput] = Field(default_factory=list, max_length=5)
 
 
 class LayerSlotDTO(BaseModel):

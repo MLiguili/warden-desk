@@ -78,6 +78,29 @@ export class ApiClient {
     });
   }
 
+  /** Cria um ambiente personalizado persistido no SQLite (Issue #15). */
+  createEnvironment(data) {
+    return this._request("/library/environments", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  /** Atualiza um ambiente personalizado existente no SQLite (Issue #15). */
+  updateEnvironment(envId, data) {
+    return this._request(`/library/environments/${encodeURIComponent(envId)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  /** Exclui um ambiente personalizado do SQLite (Issue #15). */
+  deleteEnvironment(envId) {
+    return this._request(`/library/environments/${encodeURIComponent(envId)}`, {
+      method: "DELETE",
+    });
+  }
+
   /** Obtém último `SessionState` persistido. */
   getSessionState() {
     return this._request("/session-state");

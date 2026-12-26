@@ -561,18 +561,38 @@ class CatalogService:
                 results.append(dto.model_copy(update={"is_favorite": is_fav}))
             return results
 
+    def has_manifest_environment(self, env_id: str) -> bool:
+        """Indica se um ID de ambiente pertence ao manifesto somente leitura `library.yaml`."""
+        with self._lock:
+            return any(
+                isinstance(raw, dict) and str(raw.get("id") or "") == env_id
+                for raw in self._environments_base
+            )
+
+    def has_asset(self, asset_id: str) -> bool:
+        """Verifica se um asset existe no catálogo carregado."""
+        with self._lock:
+            return asset_id in self._assets_by_id
+
+    def is_asset_available(self, asset_id: str) -> bool:
+        """Verifica se um asset existe e seu arquivo de áudio está acessível."""
+        with self._lock:
+            rec = self._assets_by_id.get(asset_id)
+            return bool(rec and rec.dto.available)
+
     def get_environments(
         self,
         category: str | None = None,
         favorite: bool | None = None,
         query: str | None = None,
         env_favorites: set[str] | None = None,
+        custom_environments: list[EnvironmentDTO] | None = None,
     ) -> list[EnvironmentDTO]:
-        """Lista ambientes com variantes e elementos contextualizados."""
+        """Lista ambientes do `library.yaml` mesclados com ambientes personalizados."""
         fav_set = env_favorites or set()
         q_lower = query.strip().lower() if query else None
         with self._lock:
-            results: list[EnvironmentDTO] = []
+            merged: list[EnvironmentDTO] = []
             for raw_env in self._environments_base:
                 if not isinstance(raw_env, dict) or not raw_env.get("id"):
                     continue
@@ -581,12 +601,6 @@ class CatalogService:
                 if env_cat not in VALID_ENV_CATEGORIES:
                     env_cat = "custom"
                 is_fav = env_id in fav_set
-                if category and category != "all" and env_cat != category:
-                    continue
-                if favorite is True and not is_fav:
-                    continue
-                if favorite is False and is_fav:
-                    continue
 
                 variants_raw = raw_env.get("variants") or {}
                 variants: dict[VariantKey, str] = {}
@@ -611,16 +625,42 @@ class CatalogService:
                         )
                     )
 
-                dto = EnvironmentDTO(
-                    id=env_id,
-                    name=str(raw_env.get("name") or env_id),
-                    category=env_cat,  # type: ignore[arg-type]
-                    icon=raw_env.get("icon"),
-                    tags=[str(tag) for tag in (raw_env.get("tags") or [])],
-                    is_favorite=is_fav,
-                    variants=variants,
-                    elements=elements,
+                merged.append(
+                    EnvironmentDTO(
+                        id=env_id,
+                        name=str(raw_env.get("name") or env_id),
+                        category=env_cat,  # type: ignore[arg-type]
+                        icon=raw_env.get("icon"),
+                        tags=[str(tag) for tag in (raw_env.get("tags") or [])],
+                        is_favorite=is_fav,
+                        is_custom=False,
+                        variants=variants,
+                        elements=elements,
+                    )
                 )
+
+            if custom_environments:
+                existing_ids = {item.id for item in merged}
+                for custom in custom_environments:
+                    if custom.id in existing_ids:
+                        continue
+                    merged.append(
+                        custom.model_copy(
+                            update={
+                                "is_custom": True,
+                                "is_favorite": custom.id in fav_set,
+                            }
+                        )
+                    )
+
+            results: list[EnvironmentDTO] = []
+            for dto in merged:
+                if category and category != "all" and dto.category != category:
+                    continue
+                if favorite is True and not dto.is_favorite:
+                    continue
+                if favorite is False and dto.is_favorite:
+                    continue
                 if q_lower:
                     haystack = " ".join([dto.id, dto.name, *dto.tags]).lower()
                     if q_lower not in haystack:
@@ -657,6 +697,7 @@ class CatalogService:
         self,
         env_favorites: set[str] | None = None,
         sfx_favorites: set[str] | None = None,
+        custom_environments: list[EnvironmentDTO] | None = None,
     ) -> LibraryResponseDTO:
         """Retorna o catálogo consolidado completo para inicialização do cockpit."""
         assets = self.get_assets(sfx_favorites=sfx_favorites)
@@ -665,7 +706,10 @@ class CatalogService:
         stingers = [item for item in assets if item.type == "stinger"]
         return LibraryResponseDTO(
             zones=self.get_zones(),
-            environments=self.get_environments(env_favorites=env_favorites),
+            environments=self.get_environments(
+                env_favorites=env_favorites,
+                custom_environments=custom_environments,
+            ),
             assets=assets,
             layers=layers,
             sfx=sfx,

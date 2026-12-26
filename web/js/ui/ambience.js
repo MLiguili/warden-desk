@@ -33,6 +33,7 @@ export class AmbienceUI {
 
     this.ambNameEl = document.getElementById("ambName");
     this.ambCategoryEl = document.getElementById("ambCategory");
+    this.ambBaseSelect = document.getElementById("ambBaseSelect");
     this.ambSilencedBadge = document.getElementById("ambSilencedBadge");
     this.ambXfadeMeta = document.getElementById("ambXfadeMeta");
     this.elementsGrid = document.getElementById("elementsGrid");
@@ -44,7 +45,24 @@ export class AmbienceUI {
     this.ambSearchInput = document.getElementById("ambSearch");
     this.layerDrawer = document.getElementById("layerSelectorDrawer");
     this.layerCatalogList = document.getElementById("layerCatalogList");
+
+    this.customEnvForm = document.getElementById("customEnvFormPanel");
+    this.ceFormTitle = document.getElementById("ceFormTitle");
+    this.ceNameInput = document.getElementById("ceName");
+    this.ceCategorySelect = document.getElementById("ceCategory");
+    this.ceVarNormal = document.getElementById("ceVarNormal");
+    this.ceVarEmergency = document.getElementById("ceVarEmergency");
+    this.ceVarNoPower = document.getElementById("ceVarNoPower");
+    this.ceElementsList = document.getElementById("ceElementsList");
+    this.btnNewCustomEnv = document.getElementById("btnNewCustomEnv");
+    this.btnCancelCustomEnv = document.getElementById("btnCancelCustomEnv");
+
+    /** @type {string | null} */
+    this.editingCustomEnvId = null;
+    /** @type {Map<string, string>} Overrides ao vivo por `${envId}:${variantKey}` */
+    this.liveBaseOverrides = new Map();
     this._lastLayersStructureKey = "";
+    this._lastBaseOptionsKey = "";
 
     this._bindEvents();
   }
@@ -73,13 +91,34 @@ export class AmbienceUI {
       if (this.onContinuousChange) this.onContinuousChange();
     });
 
+    this.ambBaseSelect?.addEventListener("change", async (e) => {
+      const nextAssetId = e.target.value;
+      if (!nextAssetId) return;
+      await this._handleQuickBaseAssetChange(nextAssetId);
+    });
+
+    this.btnNewCustomEnv?.addEventListener("click", () => {
+      this._openCustomEnvForm(null);
+    });
+
+    this.btnCancelCustomEnv?.addEventListener("click", () => {
+      this._closeCustomEnvForm();
+    });
+
+    this.customEnvForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await this._submitCustomEnvForm();
+    });
+
     document.getElementById("btnOpenAmbCatalog").addEventListener("click", () => {
+      this._closeCustomEnvForm();
       this.renderCatalog();
       this.ambDrawer.classList.add("is-open");
       this.layerDrawer.classList.remove("is-open");
     });
 
     document.getElementById("btnCloseAmbCatalog").addEventListener("click", () => {
+      this._closeCustomEnvForm();
       this.ambDrawer.classList.remove("is-open");
     });
 
@@ -133,8 +172,246 @@ export class AmbienceUI {
       btn.classList.toggle("is-active", available && session.variant_key === key);
     });
 
+    this._renderBaseSelector(currentEnv, session.variant_key || "normal", library.assets || []);
     this._renderElements(currentEnv, session.active_element_ids || []);
     this._renderLayers(session.active_layers || [], library.layers || []);
+  }
+
+  /** Retorna assets elegíveis para Som Base (`ambience`, `variant` ou `layer`). @private */
+  _getBaseCandidates(assets = []) {
+    return assets.filter(
+      (a) => a.available && (a.type === "ambience" || a.type === "variant" || a.type === "layer")
+    );
+  }
+
+  /** Retorna assets elegíveis para Elementos Contextuais (`element` ou `layer`). @private */
+  _getElementCandidates(assets = []) {
+    return assets.filter((a) => a.available && (a.type === "element" || a.type === "layer"));
+  }
+
+  /** Popula o seletor compacto de Som Base no bloco Ambiente do Cockpit. @private */
+  _renderBaseSelector(currentEnv, variantKey, assets) {
+    if (!this.ambBaseSelect) return;
+    const candidates = this._getBaseCandidates(assets);
+    const optionsKey = candidates.map((a) => `${a.id}:${a.title}`).join("|");
+    if (optionsKey !== this._lastBaseOptionsKey) {
+      this._lastBaseOptionsKey = optionsKey;
+      this.ambBaseSelect.innerHTML = "";
+
+      const noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = "— Nenhum —";
+      this.ambBaseSelect.appendChild(noneOpt);
+
+      const typeLabels = { ambience: "AMBIENTE", variant: "VARIANTE", layer: "CAMADA" };
+      ["ambience", "variant", "layer"].forEach((assetType) => {
+        const groupItems = candidates.filter((a) => a.type === assetType);
+        if (groupItems.length === 0) return;
+        const optGroup = document.createElement("optgroup");
+        optGroup.label = typeLabels[assetType];
+        groupItems.forEach((asset) => {
+          const opt = document.createElement("option");
+          opt.value = asset.id;
+          opt.textContent = asset.title;
+          optGroup.appendChild(opt);
+        });
+        this.ambBaseSelect.appendChild(optGroup);
+      });
+    }
+
+    const overrideKey = currentEnv ? `${currentEnv.id}:${variantKey}` : "";
+    const activeAssetId =
+      (overrideKey && this.liveBaseOverrides.get(overrideKey)) ||
+      currentEnv?.variants?.[variantKey] ||
+      currentEnv?.variants?.normal ||
+      "";
+    this.ambBaseSelect.value = activeAssetId;
+    this.ambBaseSelect.disabled = candidates.length === 0;
+  }
+
+  /** Troca o Som Base ao vivo com crossfade suave (persistindo se `is_custom`). @private */
+  async _handleQuickBaseAssetChange(assetId) {
+    if (this.store.state.audioLocked) {
+      showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
+      this.render();
+      return;
+    }
+
+    const { session, library } = this.store.state;
+    const currentEnv = (library.environments || []).find((e) => e.id === session.environment_id);
+    const variantKey = session.variant_key || "normal";
+
+    if (currentEnv && currentEnv.is_custom) {
+      try {
+        const updated = await this.api.updateEnvironment(currentEnv.id, {
+          name: currentEnv.name,
+          category: currentEnv.category,
+          icon: currentEnv.icon || null,
+          tags: currentEnv.tags || [],
+          variants: { ...(currentEnv.variants || {}), [variantKey]: assetId },
+          elements: (currentEnv.elements || []).map((el) => ({
+            id: el.id,
+            name: el.name,
+            icon: el.icon || null,
+            asset_id: el.asset_id,
+            default_gain: el.default_gain ?? 0.7,
+          })),
+        });
+        this._syncEnvironmentList(
+          (library.environments || []).map((item) => (item.id === updated.id ? updated : item))
+        );
+        await this.engine.setBaseAsset(assetId);
+        showToast(`Som base de "${updated.name}" salvo.`, "ok");
+      } catch (err) {
+        showToast(err.message || "Falha ao salvar som base.", "warn");
+      }
+      return;
+    }
+
+    if (currentEnv) {
+      this.liveBaseOverrides.set(`${currentEnv.id}:${variantKey}`, assetId);
+    }
+    await this.engine.setBaseAsset(assetId);
+    const chosen = (library.assets || []).find((a) => a.id === assetId);
+    showToast(`Som base trocado ao vivo: ${chosen?.title || assetId}.`, "ok");
+  }
+
+  /** Sincroniza `library.environments` no Store e no `AmbienceMixerController`. @private */
+  _syncEnvironmentList(nextEnvs) {
+    const nextLibrary = { ...this.store.state.library, environments: nextEnvs };
+    this.store.update({ library: nextLibrary });
+    this.engine.ambienceController?.setLibrary(nextLibrary);
+  }
+
+  /** Popula selects de Som Base/variantes no formulário de ambiente personalizado. @private */
+  _populateVariantSelect(selectEl, candidates, selectedId, allowEmpty) {
+    if (!selectEl) return;
+    selectEl.innerHTML = "";
+    if (allowEmpty) {
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "— Nenhuma —";
+      selectEl.appendChild(empty);
+    }
+    candidates.forEach((asset) => {
+      const opt = document.createElement("option");
+      opt.value = asset.id;
+      opt.textContent = `${asset.title} (${asset.type})`;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = selectedId || (allowEmpty ? "" : candidates[0]?.id || "");
+  }
+
+  /** Abre o formulário inline de criação ou edição de ambiente personalizado. @private */
+  _openCustomEnvForm(env) {
+    if (!this.customEnvForm) return;
+    const assets = this.store.state.library.assets || [];
+    const baseCandidates = this._getBaseCandidates(assets);
+    const elemCandidates = this._getElementCandidates(assets);
+
+    this.editingCustomEnvId = env ? env.id : null;
+    this.ceFormTitle.textContent = env
+      ? `EDITAR: ${env.name.toUpperCase()}`
+      : "CRIAR AMBIENTE PERSONALIZADO";
+    this.ceNameInput.value = env ? env.name : "";
+    this.ceCategorySelect.value = env ? env.category : "custom";
+
+    this._populateVariantSelect(this.ceVarNormal, baseCandidates, env?.variants?.normal, false);
+    this._populateVariantSelect(
+      this.ceVarEmergency,
+      baseCandidates,
+      env?.variants?.emergency,
+      true
+    );
+    this._populateVariantSelect(this.ceVarNoPower, baseCandidates, env?.variants?.no_power, true);
+
+    this.ceElementsList.innerHTML = "";
+    for (let i = 0; i < 5; i += 1) {
+      const existing = env?.elements?.[i] || null;
+      const row = document.createElement("div");
+      row.className = "ce-elem-row";
+
+      const assetSel = document.createElement("select");
+      assetSel.className = "field-input";
+      assetSel.dataset.ceElemAsset = String(i);
+      assetSel.setAttribute("aria-label", `Asset do elemento ${i + 1}`);
+      this._populateVariantSelect(assetSel, elemCandidates, existing?.asset_id, true);
+
+      const nameInp = document.createElement("input");
+      nameInp.type = "text";
+      nameInp.className = "field-input";
+      nameInp.dataset.ceElemName = String(i);
+      nameInp.maxLength = 60;
+      nameInp.placeholder = `Nome elem. ${i + 1} (opc.)`;
+      nameInp.value = existing?.name || "";
+
+      row.append(assetSel, nameInp);
+      this.ceElementsList.appendChild(row);
+    }
+
+    this.customEnvForm.classList.remove("is-hidden");
+    this.ceNameInput.focus();
+  }
+
+  /** Fecha e limpa o estado de edição do formulário de ambiente personalizado. @private */
+  _closeCustomEnvForm() {
+    this.customEnvForm?.classList.add("is-hidden");
+    this.editingCustomEnvId = null;
+  }
+
+  /** Persiste criação ou edição de ambiente personalizado via API REST. @private */
+  async _submitCustomEnvForm() {
+    const name = (this.ceNameInput.value || "").trim();
+    const normalAsset = this.ceVarNormal.value;
+    if (!name || !normalAsset) {
+      showToast("Informe o nome e o Som Base (normal).", "warn");
+      return;
+    }
+
+    const variants = { normal: normalAsset };
+    if (this.ceVarEmergency.value) variants.emergency = this.ceVarEmergency.value;
+    if (this.ceVarNoPower.value) variants.no_power = this.ceVarNoPower.value;
+
+    const assetsById = new Map((this.store.state.library.assets || []).map((a) => [a.id, a]));
+    const elements = [];
+    for (let i = 0; i < 5; i += 1) {
+      const assetSel = this.ceElementsList.querySelector(`[data-ce-elem-asset="${i}"]`);
+      const nameInp = this.ceElementsList.querySelector(`[data-ce-elem-name="${i}"]`);
+      const assetId = assetSel?.value || "";
+      if (!assetId) continue;
+      const fallbackName = assetsById.get(assetId)?.title || assetId;
+      elements.push({
+        name: (nameInp?.value || "").trim() || fallbackName.slice(0, 60),
+        asset_id: assetId,
+        default_gain: 0.65,
+      });
+    }
+
+    const payload = {
+      name,
+      category: this.ceCategorySelect.value || "custom",
+      variants,
+      elements,
+    };
+
+    try {
+      const currentEnvs = this.store.state.library.environments || [];
+      if (this.editingCustomEnvId) {
+        const updated = await this.api.updateEnvironment(this.editingCustomEnvId, payload);
+        this._syncEnvironmentList(
+          currentEnvs.map((item) => (item.id === updated.id ? updated : item))
+        );
+        showToast(`Ambiente "${updated.name}" atualizado.`, "ok");
+      } else {
+        const created = await this.api.createEnvironment(payload);
+        this._syncEnvironmentList([...currentEnvs, created]);
+        showToast(`Ambiente "${created.name}" criado.`, "ok");
+      }
+      this._closeCustomEnvForm();
+      this.renderCatalog();
+    } catch (err) {
+      showToast(err.message || "Falha ao salvar ambiente personalizado.", "warn");
+    }
   }
 
   /** Renderiza os até 5 botões de elementos contextuais. @private */
@@ -318,13 +595,68 @@ export class AmbienceUI {
 
       const info = document.createElement("div");
       const varKeys = Object.keys(env.variants || {}).join(" / ");
-      info.innerHTML = `
-        <div class="amb-option-title">${env.name}</div>
-        <div class="module-meta">${CATEGORY_LABELS[env.category] || env.category} • Variantes: ${varKeys}</div>
-      `;
+      const titleRow = document.createElement("div");
+      titleRow.className = "amb-option-title";
+      titleRow.textContent = env.name;
+      if (env.is_custom) {
+        const customBadge = document.createElement("span");
+        customBadge.className = "amb-custom-badge";
+        customBadge.textContent = "CUSTOM";
+        titleRow.appendChild(customBadge);
+      }
+      const metaRow = document.createElement("div");
+      metaRow.className = "module-meta";
+      metaRow.textContent = `${CATEGORY_LABELS[env.category] || env.category} • Variantes: ${varKeys}`;
+      info.append(titleRow, metaRow);
 
       const actions = document.createElement("div");
       actions.className = "sfx-pad-meta";
+
+      if (env.is_custom) {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn--sm";
+        editBtn.title = `Editar ${env.name}`;
+        editBtn.textContent = "EDITAR";
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this._openCustomEnvForm(env);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn--sm btn--danger";
+        delBtn.title = `Excluir ${env.name}`;
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (!window.confirm(`Excluir o ambiente personalizado "${env.name}"?`)) return;
+          try {
+            await this.api.deleteEnvironment(env.id);
+            const remaining = (this.store.state.library.environments || []).filter(
+              (item) => item.id !== env.id
+            );
+            this._syncEnvironmentList(remaining);
+            if (this.store.state.session.environment_id === env.id) {
+              const fallbackId = remaining[0]?.id || null;
+              this.store.updateSession({
+                environment_id: fallbackId,
+                variant_key: "normal",
+                active_element_ids: [],
+              });
+              await this.engine.setEnvironment(fallbackId, "normal");
+              await this.engine.syncElements(fallbackId, []);
+              if (this.onDiscreteChange) this.onDiscreteChange();
+            }
+            this.renderCatalog();
+            showToast(`Ambiente "${env.name}" removido.`, "ok");
+          } catch (err) {
+            showToast(err.message || "Falha ao excluir ambiente.", "warn");
+          }
+        });
+
+        actions.append(editBtn, delBtn);
+      }
 
       const favBtn = document.createElement("button");
       favBtn.className = `fav-star ${env.is_favorite ? "is-fav" : ""}`;
@@ -359,6 +691,7 @@ export class AmbienceUI {
           return;
         }
         const preferredVar = env.variants?.[session.variant_key] ? session.variant_key : "normal";
+        this.liveBaseOverrides.delete(`${env.id}:${preferredVar}`);
         this.store.updateSession({
           environment_id: env.id,
           variant_key: preferredVar,
