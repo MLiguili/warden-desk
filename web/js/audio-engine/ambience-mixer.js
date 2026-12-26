@@ -32,7 +32,9 @@ export class AmbienceMixerController {
     this.getConfig = getConfig;
 
     this.intensityGain = ctx.createGain();
-    this.intensityGain.gain.value = perceptualGain(0.75);
+    this.desiredIntensity = 0.75;
+    this.moodSilenced = false;
+    this.intensityGain.gain.value = perceptualGain(this.desiredIntensity);
     this.intensityGain.connect(ambienceBus);
 
     this.assetsById = new Map();
@@ -172,13 +174,62 @@ export class AmbienceMixerController {
   }
 
   /**
+   * Troca diretamente o asset do Som Base ao vivo com crossfade suave,
+   * respeitando o `intensityGain` (e, portanto, o Modo Silêncio).
+   * @param {string | null} assetId - ID do asset (`ambience`, `variant` ou `layer`).
+   */
+  async setBaseAsset(assetId) {
+    const fadeSec = this.getConfig().crossfade_seconds ?? 3.0;
+    const prevDeck = this.activeBaseDeck;
+
+    if (!assetId) {
+      this._stopLoopNode(prevDeck, fadeSec);
+      this.activeBaseDeck = null;
+      return;
+    }
+
+    const nextDeck = await this._startLoopNode(assetId, this.intensityGain, fadeSec, 1.0);
+    if (prevDeck) {
+      this._stopLoopNode(prevDeck, fadeSec);
+    }
+    this.activeBaseDeck = nextDeck;
+    this.emit("engine:crossfadeProgress", {
+      channel: "ambience",
+      progress: 1,
+      active: false,
+    });
+  }
+
+  /**
    * Ajusta a intensidade global (0..1) do ambiente base e dos elementos.
+   * Quando silenciado pelo mood (`silence`), memoriza o nível para retorno suave.
    * @param {number} intensity01 - Valor normalizado entre 0.0 e 1.0.
    */
   setIntensity(intensity01) {
     const clamped = Math.max(0, Math.min(1, Number(intensity01) || 0));
+    this.desiredIntensity = clamped;
+    if (this.moodSilenced) return;
     const now = this.ctx.currentTime;
     scheduleSafeTarget(this.intensityGain.gain, perceptualGain(clamped), now, 0.04);
+  }
+
+  /**
+   * Silencia ou restaura suavemente Som Base + Elementos (`intensityGain`),
+   * mantendo Camadas livres (slots 1–4) e SFX/Stinger intactos em `ambienceBus`.
+   * @param {boolean} silenced - `true` para silenciar pelo mood `silence`.
+   * @param {{ instant?: boolean }} [options] - `instant=true` evita vazamento no boot/F5.
+   */
+  setMoodSilenced(silenced, { instant = false } = {}) {
+    this.moodSilenced = Boolean(silenced);
+    const target = this.moodSilenced ? 0.0 : perceptualGain(this.desiredIntensity);
+    const now = this.ctx.currentTime;
+    if (instant) {
+      scheduleSafeValue(this.intensityGain.gain, target, now);
+      return;
+    }
+    // ~95% concluído em ~1.5 s (fade-out tau=0.5) / ~1.35 s (fade-in tau=0.45)
+    const tau = this.moodSilenced ? 0.5 : 0.45;
+    scheduleSafeTarget(this.intensityGain.gain, target, now, tau);
   }
 
   /**

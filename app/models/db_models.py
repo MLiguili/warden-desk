@@ -175,3 +175,19 @@ class SessionNote(SQLModel, table=True):
     is_current: bool = Field(default=True)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
+
+
+class CustomEnvironment(SQLModel, table=True):
+    """Ambiente sonoro personalizado criado pelo Warden e persistido no SQLite (Issue #15)."""
+
+    __tablename__ = "custom_environments"
+
+    id: str = Field(primary_key=True, max_length=120)
+    name: str = Field(max_length=80)
+    category: str = Field(default="custom", max_length=24)
+    icon: str | None = Field(default=None, max_length=40)
+    tags_json: str = Field(default="[]")
+    variants_json: str = Field(default="{}")
+    elements_json: str = Field(default="[]")
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)

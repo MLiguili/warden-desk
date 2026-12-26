@@ -20,6 +20,7 @@ from app.models.schemas import (
     json_loads_list,
 )
 from app.services.catalog_service import CatalogService
+from app.services.custom_env_service import load_custom_environments
 
 router = APIRouter(prefix="/api/session-state", tags=["session"])
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -74,7 +75,8 @@ def _sanitize_session_state(
             row.combat_mode = False
             changed = True
 
-    envs = catalog.get_environments()
+    custom_envs = load_custom_environments(session, catalog)
+    envs = catalog.get_environments(custom_environments=custom_envs)
     envs_by_id = {env.id: env for env in envs}
     resolved_env = envs_by_id.get(row.environment_id) if row.environment_id else None
 

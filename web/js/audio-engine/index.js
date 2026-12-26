@@ -160,22 +160,36 @@ export class AudioEngine extends EventTarget {
 
   /**
    * Seleciona zona da Roda de Mood (quando desbloqueado).
+   * Na zona `silence` (fora de combate), silencia também Som Base + Elementos.
    * @param {string} zoneId - Slug da zona.
    * @returns {Promise<boolean>}
    */
   async setMoodZone(zoneId) {
     if (this.isLocked || !this.musicController) return false;
-    return this.musicController.setMoodZone(zoneId);
+    const changed = await this.musicController.setMoodZone(zoneId);
+    if (!this.musicController.combatMode && this.ambienceController) {
+      this.ambienceController.setMoodSilenced(this.musicController.currentZoneId === "silence");
+    }
+    return changed;
   }
 
   /**
    * Ativa ou desativa o Modo Combate.
+   * Combate sempre restaura Som Base + Elementos; ao sair, respeita se voltou a `silence`.
    * @param {boolean} enabled
    * @returns {Promise<boolean>}
    */
   async setCombatMode(enabled) {
     if (this.isLocked || !this.musicController) return false;
-    return this.musicController.setCombatMode(Boolean(enabled));
+    const nextCombat = Boolean(enabled);
+    if (nextCombat && this.ambienceController) {
+      this.ambienceController.setMoodSilenced(false);
+    }
+    const result = await this.musicController.setCombatMode(nextCombat);
+    if (!nextCombat && this.ambienceController) {
+      this.ambienceController.setMoodSilenced(this.musicController.currentZoneId === "silence");
+    }
+    return result;
   }
 
   /**
@@ -186,6 +200,15 @@ export class AudioEngine extends EventTarget {
   async setEnvironment(envId, variantKey = "normal") {
     if (this.isLocked || !this.ambienceController) return;
     await this.ambienceController.setEnvironment(envId, variantKey);
+  }
+
+  /**
+   * Troca diretamente o Som Base ao vivo com crossfade suave (Issue #15).
+   * @param {string | null} assetId - ID do asset (`ambience`, `variant` ou `layer`).
+   */
+  async setBaseAsset(assetId) {
+    if (this.isLocked || !this.ambienceController) return;
+    await this.ambienceController.setBaseAsset(assetId);
   }
 
   /**
@@ -298,6 +321,14 @@ export class AudioEngine extends EventTarget {
 
     if (this.musicController && snapshot.previous_mood_zone_id) {
       this.musicController.previousZoneId = snapshot.previous_mood_zone_id;
+    }
+
+    const shouldSilenceAmbience =
+      !snapshot.combat_mode && (snapshot.mood_zone_id || "silence") === "silence";
+    if (this.ambienceController) {
+      this.ambienceController.setMoodSilenced(shouldSilenceAmbience, {
+        instant: shouldSilenceAmbience,
+      });
     }
 
     const tasks = [];

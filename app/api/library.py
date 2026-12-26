@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlmodel import Session, select
 
 from app.db import get_session
@@ -12,6 +12,7 @@ from app.models.db_models import Favorite
 from app.models.schemas import (
     AudioAssetDTO,
     CreditsResponseDTO,
+    CustomEnvironmentUpsertRequest,
     EnvironmentDTO,
     FavoriteResponse,
     FavoriteTargetType,
@@ -21,6 +22,12 @@ from app.models.schemas import (
     ValidationReportDTO,
 )
 from app.services.catalog_service import CatalogService
+from app.services.custom_env_service import (
+    create_custom_environment,
+    delete_custom_environment,
+    load_custom_environments,
+    update_custom_environment,
+)
 
 router = APIRouter(prefix="/api/library", tags=["library"])
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -47,9 +54,14 @@ def get_full_library(
     catalog: CatalogDep,
     session: SessionDep,
 ) -> LibraryResponseDTO:
-    """Retorna o catálogo consolidado completo (zonas, ambientes, assets, camadas, SFX)."""
+    """Retorna o catálogo consolidado completo mesclando ambientes personalizados."""
     env_favs, sfx_favs = _load_favorites_sets(session)
-    return catalog.get_library(env_favorites=env_favs, sfx_favorites=sfx_favs)
+    custom_envs = load_custom_environments(session, catalog, env_favorites=env_favs)
+    return catalog.get_library(
+        env_favorites=env_favs,
+        sfx_favorites=sfx_favs,
+        custom_environments=custom_envs,
+    )
 
 
 @router.get("/assets", response_model=list[AudioAssetDTO])
@@ -86,14 +98,48 @@ def list_environments(
     favorite: bool | None = Query(default=None),
     q: str | None = Query(default=None),
 ) -> list[EnvironmentDTO]:
-    """Lista ambientes com variantes e elementos contextualizados."""
+    """Lista ambientes do manifesto e personalizados com variantes e elementos."""
     env_favs, _ = _load_favorites_sets(session)
+    custom_envs = load_custom_environments(session, catalog, env_favorites=env_favs)
     return catalog.get_environments(
         category=category,
         favorite=favorite,
         query=q,
         env_favorites=env_favs,
+        custom_environments=custom_envs,
     )
+
+
+@router.post("/environments", response_model=EnvironmentDTO, status_code=201)
+def create_environment(
+    payload: CustomEnvironmentUpsertRequest,
+    catalog: CatalogDep,
+    session: SessionDep,
+) -> EnvironmentDTO:
+    """Cria um ambiente personalizado persistido no SQLite (Issue #15)."""
+    return create_custom_environment(session, catalog, payload)
+
+
+@router.put("/environments/{env_id}", response_model=EnvironmentDTO)
+def update_environment(
+    env_id: str,
+    payload: CustomEnvironmentUpsertRequest,
+    catalog: CatalogDep,
+    session: SessionDep,
+) -> EnvironmentDTO:
+    """Atualiza um ambiente personalizado protegendo ambientes do `library.yaml`."""
+    return update_custom_environment(session, catalog, env_id, payload)
+
+
+@router.delete("/environments/{env_id}", status_code=204)
+def remove_environment(
+    env_id: str,
+    catalog: CatalogDep,
+    session: SessionDep,
+) -> Response:
+    """Exclui um ambiente personalizado protegendo ambientes do `library.yaml`."""
+    delete_custom_environment(session, catalog, env_id)
+    return Response(status_code=204)
 
 
 @router.get("/sfx", response_model=list[AudioAssetDTO])
