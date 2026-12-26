@@ -2,7 +2,8 @@
 
 Cockpit local (`localhost`) para o Warden de *Mothership* controlar música por Roda de Mood, ambientes com variantes/elementos/camadas, SFX/Stinger e apoio de mesa (cena, tripulação e bestiário).
 
-📖 **Novo por aqui?** Leia o **[Manual de Uso Completo (com prints de tela)](docs/manual/MANUAL-WARDEN-DESK.md)**.
+📖 **Novo por aqui?** Leia o **[Manual de Uso Completo (com prints de tela)](docs/manual/MANUAL-WARDEN-DESK.md)**.  
+🧭 **Para agentes e contribuidores:** siga a **[Metodologia de Trabalho & Princípio KISS](docs/METODOLOGIA.md)**.
 
 ## Pré-requisitos
 
