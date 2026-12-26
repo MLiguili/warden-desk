@@ -33,6 +33,8 @@ export class AmbienceUI {
 
     this.ambNameEl = document.getElementById("ambName");
     this.ambCategoryEl = document.getElementById("ambCategory");
+    this.ambSilencedBadge = document.getElementById("ambSilencedBadge");
+    this.ambXfadeMeta = document.getElementById("ambXfadeMeta");
     this.elementsGrid = document.getElementById("elementsGrid");
     this.layersGrid = document.getElementById("layersGrid");
     this.intensitySlider = document.getElementById("intensitySlider");
@@ -112,6 +114,10 @@ export class AmbienceUI {
     this.ambCategoryEl.textContent = currentEnv
       ? CATEGORY_LABELS[currentEnv.category] || currentEnv.category.toUpperCase()
       : "—";
+
+    const isMoodSilenced = !session.combat_mode && (session.mood_zone_id || "silence") === "silence";
+    this.ambSilencedBadge?.classList.toggle("is-hidden", !isMoodSilenced);
+    this.ambXfadeMeta?.classList.toggle("is-hidden", isMoodSilenced);
 
     const pct = Math.round((session.intensity ?? 0.75) * 200) / 2;
     if (document.activeElement !== this.intensitySlider) {

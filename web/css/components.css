@@ -474,6 +474,22 @@ body[data-combat="true"] .btn--combat {
   text-overflow: ellipsis;
 }
 
+.amb-silenced-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: var(--bw-thin) solid var(--accent-amber);
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber-text);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .amb-controls-row {
   display: flex;
   align-items: center;
