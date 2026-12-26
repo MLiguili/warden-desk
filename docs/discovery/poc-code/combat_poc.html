@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warden Desk — POC 4: Combate Adaptativo (Issue #11)</title>
+  <style>
+    :root {
+      --bg: #090b0d;
+      --panel: #11161c;
+      --border: #25303b;
+      --text: #e6edf3;
+      --muted: #8b98a5;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, sans-serif;
+    }
+    .container { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; color: var(--amber); }
+    .subtitle { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      background: #1a222b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms, background 140ms;
+    }
+    button:hover { border-color: var(--amber); }
+    button.active { background: #2b2111; border-color: var(--amber); color: var(--amber); }
+    button.combat-active { background: #361518; border-color: var(--red); color: #fca5a5; }
+    button.primary { background: var(--amber); color: #090b0d; border-color: var(--amber); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .controls-grid { display: grid; gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; color: var(--muted); }
+    select, input[type="range"] { width: 100%; accent-color: var(--amber); }
+    select {
+      background: #0c1014;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 6px;
+    }
+    .inline-check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.8rem;
+    }
+    .metric { background: #0c1014; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+    .metric span { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 3px; }
+    pre {
+      margin: 0;
+      background: #0c1014;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      height: 170px;
+      overflow-y: auto;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.78rem;
+      color: #b7c4d0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>POC 4 — Evolução do Modo Combate Adaptativo (Issue #11)</h1>
+        <p class="subtitle">Escuta A/B com as faixas reais de <code>C:\Audio\warden-kit-m0\processed\</code></p>
+      </div>
+      <button id="btn-init" class="primary">1. Iniciar AudioContext (48 kHz)</button>
+    </header>
+
+    <section class="card">
+      <h2>2. Escolha o Mood Base (Teste primeiro Horror, Tragédia e Isolamento)</h2>
+      <div id="mood-buttons" class="btn-row"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. Compare Lado a Lado as Abordagens de Combate</h2>
+      <div id="mode-buttons" class="btn-row">
+        <button data-mode="normal" data-level="0" disabled>Mood Puro (Normal)</button>
+        <button data-mode="baseline" data-level="2" disabled>0. Baseline MVP (Corte p/ combat)</button>
+        <button data-mode="approach1" data-level="2" disabled>1. Camada Percussiva Atonal</button>
+        <button data-mode="approach2" data-level="2" disabled>2. Variantes por Família de Mood</button>
+        <button data-mode="approach3" data-level="1" disabled>3A. Híbrido — Nível Tenso</button>
+        <button data-mode="approach3" data-level="2" disabled>3B. Híbrido — Nível Combate</button>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card controls-grid">
+        <h2>Ajuste Fino de Escuta (Abordagens 1 e 3)</h2>
+        <label>
+          Loop Rítmico / Atonal Sobreposto
+          <select id="sel-overlay">
+            <option value="synth_atonal_pulse">Percussão Industrial Atonal 110 BPM [Proxy POC]</option>
+          </select>
+        </label>
+        <label>
+          Volume da Camada Atonal (<strong id="lbl-vol">78%</strong>)
+          <input id="rng-vol" type="range" min="0" max="100" value="78" />
+        </label>
+        <label class="inline-check">
+          <input id="chk-stinger" type="checkbox" checked />
+          Disparar Stinger coerente na entrada do Combate (c/ ducking −5 dB)
+        </label>
+        <label class="inline-check">
+          <input id="chk-dsp" type="checkbox" checked />
+          Ativar DSP em Tempo Real (High-Pass 95 Hz + Shelf +3 dB + Pulso) na Abordagem 3
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>Telemetria em Tempo Real</h2>
+        <div class="telemetry">
+          <div class="metric"><span>Mood Base</span><strong id="t-mood">—</strong></div>
+          <div class="metric"><span>Modo Ativo</span><strong id="t-mode">—</strong></div>
+          <div class="metric"><span>Faixa Tocando</span><strong id="t-track">—</strong></div>
+          <div class="metric"><span>DSP HighPass / Shelf</span><strong id="t-dsp">20 Hz / 0 dB</strong></div>
+          <div class="metric"><span>Limiter Reduction</span><strong id="t-lim">0.00 dB</strong></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Log da Sessão de Teste</h2>
+      <pre id="log"></pre>
+    </section>
+  </div>
+
+  <script type="module">
+    import { CombatPocEngine } from "./combat_poc_engine.js";
+
+    const logEl = document.getElementById("log");
+    const log = (msg) => {
+      const ts = new Date().toLocaleTimeString();
+      logEl.textContent += `[${ts}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    const engine = new CombatPocEngine(log);
+    const moodButtonsEl = document.getElementById("mood-buttons");
+    const modeButtons = Array.from(document.querySelectorAll("#mode-buttons button"));
+    const selOverlay = document.getElementById("sel-overlay");
+
+    const TEST_MOODS = ["horror", "tragedy", "isolation", "paranoia", "mystery", "routine", "hunt", "silence"];
+
+    function updateTelemetry(t) {
+      document.getElementById("t-mood").textContent = t.baseMoodZone;
+      document.getElementById("t-mode").textContent =
+        t.activeMode === "approach3" ? `approach3 (nível ${t.hybridLevel})` : t.activeMode;
+      document.getElementById("t-track").textContent = `${t.trackTitle} (${t.trackAuthor})`;
+      document.getElementById("t-dsp").textContent = `${t.highPassHz} Hz / +${t.shelfDb} dB`;
+      document.getElementById("t-lim").textContent = `${t.limiterReductionDb} dB`;
+    }
+
+    function highlightButtons(mode, level) {
+      for (const btn of modeButtons) {
+        const isMatch = btn.dataset.mode === mode && Number(btn.dataset.level) === level;
+        btn.classList.remove("active", "combat-active");
+        if (isMatch) {
+          btn.classList.add(mode === "normal" ? "active" : "combat-active");
+        }
+      }
+    }
+
+    async function bootCatalog() {
+      const catalog = await engine.fetchCatalog();
+      const zonesMap = new Map((catalog.zones || []).map((z) => [z.id, z.name]));
+
+      for (const zid of TEST_MOODS) {
+        const btn = document.createElement("button");
+        btn.textContent = zonesMap.get(zid) || zid;
+        btn.dataset.zoneId = zid;
+        btn.disabled = true;
+        btn.addEventListener("click", async () => {
+          for (const b of moodButtonsEl.querySelectorAll("button")) b.classList.remove("active");
+          btn.classList.add("active");
+          await engine.selectBaseMood(zid);
+          highlightButtons("normal", 0);
+        });
+        moodButtonsEl.appendChild(btn);
+      }
+
+      for (const l of catalog.layers || []) {
+        if (l.id.includes("pulso") || l.id.includes("alarme") || l.id.includes("estatica")) {
+          const opt = document.createElement("option");
+          opt.value = l.id;
+          opt.textContent = `[Kit M0 Layer] ${l.title}`;
+          selOverlay.appendChild(opt);
+        }
+      }
+      for (const e of catalog.elements || []) {
+        if (e.id.includes("pulso") || e.id.includes("pistao")) {
+          const opt = document.createElement("option");
+          opt.value = e.id;
+          opt.textContent = `[Kit M0 Element] ${e.title}`;
+          selOverlay.appendChild(opt);
+        }
+      }
+      log(`Catálogo carregado de ${catalog.kit_dir}`);
+    }
+
+    document.getElementById("btn-init").addEventListener("click", async (ev) => {
+      ev.currentTarget.disabled = true;
+      await engine.init();
+      for (const btn of document.querySelectorAll("button[disabled]")) {
+        if (btn.id !== "btn-init") btn.disabled = false;
+      }
+      const firstMood = moodButtonsEl.querySelector("button[data-zone-id='horror']");
+      if (firstMood) firstMood.click();
+    });
+
+    for (const btn of modeButtons) {
+      btn.addEventListener("click", async () => {
+        const mode = btn.dataset.mode;
+        const level = Number(btn.dataset.level);
+        await engine.setComparisonMode(mode, level);
+        highlightButtons(mode, level);
+      });
+    }
+
+    selOverlay.addEventListener("change", () => {
+      engine.setOptions({ overlaySourceId: selOverlay.value });
+    });
+
+    document.getElementById("rng-vol").addEventListener("input", (ev) => {
+      const pct = Number(ev.target.value);
+      document.getElementById("lbl-vol").textContent = `${pct}%`;
+      engine.setOptions({ overlayVolume: pct / 100 });
+    });
+
+    document.getElementById("chk-stinger").addEventListener("change", (ev) => {
+      engine.setOptions({ stingerOnEnter: ev.target.checked });
+    });
+
+    document.getElementById("chk-dsp").addEventListener("change", (ev) => {
+      engine.setOptions({ dspEnabled: ev.target.checked });
+    });
+
+    engine.addEventListener("telemetry", (ev) => updateTelemetry(ev.detail));
+    setInterval(() => {
+      if (engine.ctx) updateTelemetry(engine.getTelemetry());
+    }, 300);
+
+    bootCatalog().catch((err) => log(`[erro] ${err.message}`));
+  </script>
+</body>
+</html>
