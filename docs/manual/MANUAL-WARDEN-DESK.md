@@ -26,7 +26,7 @@ O **Warden Desk** junta em uma única tela escura e de alto contraste tudo o que
 5. [Sons Únicos (SFX) e Stinger](#5-sons-únicos-sfx-e-stinger)
 6. [Presets de Cena e Edição em Silêncio (*Blind Edit*)](#6-presets-de-cena-e-edição-em-silêncio-blind-edit)
 7. [Apoio do Warden (Cena, Tripulação e Bestiário)](#7-apoio-do-warden-cena-tripulação-e-bestiário)
-8. [Mixer, Pausa, Panic Mute e Recuperação](#8-mixer-pausa-panic-mute-e-recuperação)
+8. [Mixer, Panic Mute e Recuperação](#8-mixer-panic-mute-e-recuperação)
 9. [Biblioteca, Créditos e Configurações](#9-biblioteca-créditos-e-configurações)
 10. [Como Adicionar Novos Sons e Packs](#10-como-adicionar-novos-sons-e-packs)
 11. [Dicas Rápidas e Solução de Problemas](#11-dicas-rápidas-e-solução-de-problemas)
@@ -63,7 +63,7 @@ A tela foi pensada para caber sem rolagem em notebooks (`1366×768` ou maiores),
 
 | Área | Onde fica | Para que serve |
 |---|---|---|
-| **1. Barra Superior (Topbar)** | Topo da tela | `INICIAR SESSÃO` / `ÁUDIO ATIVO`, **`MIXER`**, volume **`MST` (Master)**, **`PAUSA`**, **`BIBLIOTECA`**, **Configurações (⚙)** e **`PANIC MUTE`** (sempre visível no canto direito). |
+| **1. Barra Superior (Topbar)** | Topo da tela | `INICIAR SESSÃO` / `ÁUDIO ATIVO`, **`MIXER`**, volume **`MST` (Master)**, **`BIBLIOTECA`**, **Configurações (⚙)** e **`PANIC MUTE`** (sempre visível no canto direito). |
 | **2. Barra de Presets** | Logo abaixo da Topbar | Abas das suas cenas salvas (`01. Doca de Carga`, `02. Corredor Escuro`...), botões **`+ PREPARAR`** (edição em silêncio), **`+ PRESET`** (salva o estado atual) e **`WARDEN ▸`** (recolhe/expande o painel lateral). |
 | **3. Sound Manager** | Área principal (esquerda/centro) | **Roda de Mood + Combate**, **Ambiente & Camadas** e **Sons Únicos (SFX) + Stinger**. |
 | **4. Apoio do Warden** | Coluna direita (recolhível) | Abas **`CENA`**, **`TRIPULAÇÃO`** e **`BESTIÁRIO`**. |
@@ -173,12 +173,11 @@ A coluna da direita concentra a consulta rápida da sessão — e pode ser recol
 
 ---
 
-## 8. Mixer, Pausa, Panic Mute e Recuperação
+## 8. Mixer, Panic Mute e Recuperação
 
 Na Barra Superior (sempre acessível):
 
 - **`MIXER`:** abre o painel com volumes independentes para **Música**, **Ambiente** e **SFX** (como na imagem acima), além do controle **`MST` (Master)** sempre visível na barra.
-- **`PAUSA`:** pausa e retoma todo o áudio com transição suave de `0,5 s` (ótimo para intervalos de banheiro/pizza).
 - **`PANIC MUTE` (vermelho, canto superior direito):** silencia **tudo** em menos de `100 ms` (ideal se precisar falar algo importante fora do jogo ou interromper um som alto). Clicar novamente devolve o áudio suavemente em `1 s`.
 - **Recuperação pós-F5:** se você recarregar a página ou fechar o navegador por acidente, o Warden Desk restaura automaticamente sua cena, volumes, notas e tripulação em segundos e exibe **`RETOMAR SESSÃO`** — basta 1 clique para o áudio voltar de onde parou.
 
@@ -228,7 +227,7 @@ O script normaliza o volume automaticamente, converte para OGG Opus 48 kHz, cort
 
 | Situação | O que fazer |
 |---|---|
-| **Abri o app mas não sai som** | Clique em **`INICIAR SESSÃO`** (ou **`RETOMAR SESSÃO`**) na Barra Superior e confira se **`PANIC MUTE`** ou **`PAUSA`** não estão ativos. |
+| **Abri o app mas não sai som** | Clique em **`INICIAR SESSÃO`** (ou **`RETOMAR SESSÃO`**) na Barra Superior e confira se **`PANIC MUTE`** não está ativo. |
 | **O Ambiente não toca quando estou em `SILÊNCIO`** | Comportamento esperado! O centro **`SILÊNCIO`** silencia Música, Som Base e Elementos. Clique em qualquer zona da borda (ou ative Combate) para o ambiente voltar. |
 | **Quero acessar pelo celular na mesma Wi-Fi** | Suba com `$env:WARDEN_HOST = "0.0.0.0"; uv run warden-desk --no-browser` e acesse `http://<IP-DO-SEU-PC>:8420` no navegador do celular (na horizontal). |
 | **Preciso investigar algum erro de sessão** | O Warden Desk grava automaticamente logs do servidor e erros do navegador (`[CLIENT]`) em `data/warden_desk.log`. |

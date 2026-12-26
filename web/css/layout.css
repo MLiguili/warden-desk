@@ -98,8 +98,7 @@ body[data-panic="true"] .topbar {
   transition: opacity var(--dur-base);
 }
 
-body[data-audio="locked"] .sound-manager,
-body[data-audio="paused"] .sound-manager {
+body[data-audio="locked"] .sound-manager {
   opacity: 0.72;
 }
 

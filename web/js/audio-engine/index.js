@@ -4,7 +4,7 @@
  *   MusicBus -> MusicDuckGain -> MasterGain
  *   AmbienceBus -> MasterGain
  *   SfxBus -> MasterGain
- *   MasterGain -> PauseGain -> PanicGain -> DynamicsCompressorNode -> destination
+ *   MasterGain -> PanicGain -> DynamicsCompressorNode -> destination
  */
 import { AmbienceMixerController } from "./ambience-mixer.js";
 import { BufferCache } from "./buffer-cache.js";
@@ -19,7 +19,6 @@ export class AudioEngine extends EventTarget {
   constructor() {
     super();
     this.isLocked = true;
-    this.isPaused = false;
     this.isPanicMuted = false;
 
     this.ctx = null;
@@ -65,7 +64,6 @@ export class AudioEngine extends EventTarget {
     this.ambienceBus = this.ctx.createGain();
     this.sfxBus = this.ctx.createGain();
     this.masterGain = this.ctx.createGain();
-    this.pauseGain = this.ctx.createGain();
     this.panicGain = this.ctx.createGain();
 
     this.musicBus.gain.value = perceptualGain(this.volumes.music);
@@ -73,7 +71,6 @@ export class AudioEngine extends EventTarget {
     this.ambienceBus.gain.value = perceptualGain(this.volumes.ambience);
     this.sfxBus.gain.value = perceptualGain(this.volumes.sfx);
     this.masterGain.gain.value = perceptualGain(this.volumes.master);
-    this.pauseGain.gain.value = this.isPaused ? 0.0 : 1.0;
     this.panicGain.gain.value = this.isPanicMuted ? 0.0 : 1.0;
 
     this.limiter = this.ctx.createDynamicsCompressor();
@@ -88,8 +85,7 @@ export class AudioEngine extends EventTarget {
     this.ambienceBus.connect(this.masterGain);
     this.sfxBus.connect(this.masterGain);
 
-    this.masterGain.connect(this.pauseGain);
-    this.pauseGain.connect(this.panicGain);
+    this.masterGain.connect(this.panicGain);
     this.panicGain.connect(this.limiter);
     this.limiter.connect(this.ctx.destination);
 
@@ -265,23 +261,6 @@ export class AudioEngine extends EventTarget {
   }
 
   /**
-   * Pausa ou retoma todo o áudio com fade suave de 0,5 s (D3).
-   * @param {boolean} paused
-   */
-  setPaused(paused) {
-    this.isPaused = Boolean(paused);
-    if (this.ctx) {
-      const now = this.ctx.currentTime;
-      cancelAutomationSafely(this.pauseGain.gain, now);
-      this.pauseGain.gain.linearRampToValueAtTime(this.isPaused ? 0.0 : 1.0, now + 0.5);
-    }
-    this._emit("engine:stateChanged", {
-      paused: this.isPaused,
-      panicMuted: this.isPanicMuted,
-    });
-  }
-
-  /**
    * Silencia tudo em <= 100 ms (`tau = 15 ms`) ou retoma com fade-in linear de 1,0 s (D4 / NF4).
    * @param {boolean} muted
    */
@@ -297,7 +276,6 @@ export class AudioEngine extends EventTarget {
       }
     }
     this._emit("engine:stateChanged", {
-      paused: this.isPaused,
       panicMuted: this.isPanicMuted,
     });
   }
@@ -314,7 +292,6 @@ export class AudioEngine extends EventTarget {
     if (typeof snapshot.intensity === "number") {
       this.setIntensity(snapshot.intensity);
     }
-    this.setPaused(Boolean(snapshot.is_paused));
     this.setPanicMuted(Boolean(snapshot.is_panic_muted));
 
     if (this.isLocked) return;

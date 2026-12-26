@@ -1,5 +1,5 @@
 /**
- * Módulo UI da Topbar Global, Banner de Estado, Mixer, Pausa e Panic Mute (D1–D4, E6).
+ * Módulo UI da Topbar Global, Banner de Estado, Mixer e Panic Mute (D1–D4, E6).
  */
 import { attachWheelFineTune, updateSliderTrack } from "./slider-utils.js";
 import { showToast } from "./toast.js";
@@ -41,8 +41,6 @@ export class TopbarUI {
     this.valSfx = document.getElementById("valSfx");
     this.mixerPop = document.getElementById("mixerPopover");
 
-    this.btnPause = document.getElementById("btnPause");
-    this.pauseLabel = document.getElementById("pauseLabel");
     this.btnPanic = document.getElementById("btnPanic");
     this.panicLabel = document.getElementById("panicLabel");
     this.libAlertBadge = document.getElementById("libAlertBadge");
@@ -73,12 +71,6 @@ export class TopbarUI {
     });
 
     this.btnPanic.addEventListener("click", () => this._togglePanic());
-    this.btnPause.addEventListener("click", () => {
-      const nextPaused = !this.store.state.session.is_paused;
-      this.engine.setPaused(nextPaused);
-      this.store.updateSession({ is_paused: nextPaused });
-      if (this.onDiscreteChange) this.onDiscreteChange();
-    });
 
     document.getElementById("btnMixer").addEventListener("click", () => {
       this.mixerPop.classList.toggle("is-open");
@@ -170,7 +162,6 @@ export class TopbarUI {
 
     let audioAttr = "ready";
     if (audioLocked) audioAttr = recoveryMode ? "recovery" : "locked";
-    else if (session.is_paused) audioAttr = "paused";
     document.body.setAttribute("data-audio", audioAttr);
     document.body.setAttribute("data-panic", String(Boolean(session.is_panic_muted)));
 
@@ -214,15 +205,9 @@ export class TopbarUI {
     } else if (loadingPercent < 100) {
       this.btnSessionState.classList.add("btn--active-amber");
       this.sessionStateLabel.textContent = `CARREGANDO ${loadingPercent}%`;
-    } else if (session.is_paused) {
-      this.btnSessionState.classList.add("btn--active-amber");
-      this.sessionStateLabel.textContent = "PAUSADO";
     } else {
       this.btnSessionState.classList.add("btn--active-green");
       this.sessionStateLabel.textContent = "ÁUDIO ATIVO";
     }
-
-    this.pauseLabel.textContent = session.is_paused ? "RETOMAR" : "PAUSA";
-    this.btnPause.classList.toggle("btn--primary", Boolean(session.is_paused));
   }
 }
