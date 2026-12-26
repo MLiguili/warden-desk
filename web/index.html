@@ -68,12 +68,20 @@
       <button class="btn btn--sm" id="btnPresetActions" data-action="preset-actions" title="Ações do preset ativo">⋮</button>
       <button class="btn btn--sm" id="btnPreparePreset" data-action="prepare-preset" title="Preparar novo preset sem interromper o áudio atual">+ PREPARAR</button>
       <button class="btn btn--sm" id="btnNewPreset" data-action="create-preset" title="Salvar o áudio atual como novo preset">+ PRESET</button>
-      <button class="btn btn--sm" id="btnToggleWarden" data-action="toggle-warden">WARDEN ▸</button>
+      <button class="btn btn--sm" id="btnToggleSound" data-action="toggle-sound" title="Recolher ou expandir o Sound Manager">◂ SOM</button>
+      <button class="btn btn--sm" id="btnToggleWarden" data-action="toggle-warden" title="Recolher ou expandir o Painel do Warden">WARDEN ▸</button>
     </div>
   </nav>
 
   <!-- 3. WORKSPACE -->
   <main class="workspace">
+    <!-- TRILHO RECOLHIDO: SOUND MANAGER (ISSUE #20) -->
+    <aside class="sound-collapsed-rail" id="soundCollapsedRail" aria-label="Sound Manager recolhido">
+      <button type="button" class="btn btn--icon-rail" id="btnExpandSound" data-action="toggle-sound" title="Expandir Sound Manager" aria-label="Expandir Sound Manager">▸</button>
+      <span class="rail-mood-pill" id="soundRailMood" data-slot="sound-rail-mood">SILÊNCIO</span>
+      <span class="rail-title">SOUND MANAGER</span>
+    </aside>
+
     <!-- ÁREA PRINCIPAL: SOUND MANAGER -->
     <section class="sound-manager" aria-label="Sound Manager">
       <div class="sm-top-row">
