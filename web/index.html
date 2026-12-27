@@ -43,9 +43,10 @@
       <button class="btn" id="btnConfig" data-action="open-config" aria-label="Configurações">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
-      <button class="btn btn--panic" id="btnPanic" data-action="toggle-panic">
+      <button class="btn btn--panic" id="btnPanic" data-action="toggle-panic" title="Silêncio de emergência (atalho: Space)">
         <svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         <span id="panicLabel" data-slot="panic-label">PANIC MUTE</span>
+        <kbd class="kbd-badge" aria-hidden="true">SPC</kbd>
       </button>
     </div>
 
@@ -110,9 +111,10 @@
             </div>
           </div>
 
-          <button class="btn btn--combat" id="btnCombat" data-action="toggle-combat">
+          <button class="btn btn--combat" id="btnCombat" data-action="toggle-combat" title="Alternar Modo Combate (atalho: C)">
             <svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>
             <span id="combatBtnLabel" data-slot="combat-btn-label">MODO COMBATE</span>
+            <kbd class="kbd-badge" aria-hidden="true">C</kbd>
           </button>
         </div>
 
@@ -176,9 +178,10 @@
         <div class="sfx-grid" id="sfxGrid" data-slot="sfx-grid"></div>
 
         <div class="stinger-bar">
-          <button class="btn btn--stinger" id="btnStinger" data-action="trigger-stinger">
+          <button class="btn btn--stinger" id="btnStinger" data-action="trigger-stinger" title="Disparar Stinger (atalho: S)">
             <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span id="stingerLabel" data-slot="stinger-label">STINGER</span>
+            <kbd class="kbd-badge kbd-badge--inv" aria-hidden="true">S</kbd>
           </button>
           <span class="module-meta" id="lastSfxLabel" data-slot="last-sfx">ÚLTIMO: —</span>
         </div>

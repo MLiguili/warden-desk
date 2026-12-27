@@ -58,22 +58,7 @@ export class SfxUI {
       this.render();
     });
 
-    this.btnStinger.addEventListener("click", () => {
-      if (this.store.state.audioLocked) {
-        showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
-        return;
-      }
-      const stinger = this._resolveActiveStinger();
-      if (!stinger) {
-        showToast("Nenhum stinger cadastrado na biblioteca.", "warn");
-        return;
-      }
-      const res = this.engine.triggerSfx(stinger.id, { loop: false });
-      if (res.ok) {
-        this.btnStinger.classList.add("is-triggered");
-        setTimeout(() => this.btnStinger.classList.remove("is-triggered"), 220);
-      }
-    });
+    this.btnStinger.addEventListener("click", () => this.triggerActiveStinger());
 
     this.engine.addEventListener("engine:sfxTriggered", (e) => {
       const { assetId, title, isStinger, duckApplied, loop, durationSec, voiceId } = e.detail;
@@ -140,6 +125,61 @@ export class SfxUI {
     }
   }
 
+  /**
+   * Retorna os até 9 primeiros SFX/Stingers favoritos para os atalhos `1`–`9`.
+   * @returns {Array<object>}
+   */
+  getFavoriteAssets() {
+    const { library } = this.store.state;
+    const all = [...(library.sfx || []), ...(library.stingers || [])];
+    return all.filter((item) => item.is_favorite).slice(0, 9);
+  }
+
+  /**
+   * Dispara o Stinger ativo respeitando bloqueio de autoplay (botão e tecla `S`).
+   */
+  triggerActiveStinger() {
+    if (this.store.state.audioLocked) {
+      showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
+      return;
+    }
+    const stinger = this._resolveActiveStinger();
+    if (!stinger) {
+      showToast("Nenhum stinger cadastrado na biblioteca.", "warn");
+      return;
+    }
+    const res = this.engine.triggerSfx(stinger.id, { loop: false });
+    if (res.ok) {
+      this.btnStinger.classList.add("is-triggered");
+      setTimeout(() => this.btnStinger.classList.remove("is-triggered"), 220);
+    }
+  }
+
+  /**
+   * Dispara um SFX/Stinger pelo ID respeitando `audioLocked` e o toggle de Loop.
+   * @param {string} assetId
+   */
+  triggerById(assetId) {
+    if (this.store.state.audioLocked) {
+      showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
+      return;
+    }
+    if (this.loopEnabledIds.has(assetId)) {
+      if (this.engine.isSfxLooping(assetId)) {
+        this.engine.stopSfxLoop(assetId);
+        return;
+      }
+      this.engine.triggerSfx(assetId, { loop: true });
+      return;
+    }
+    const res = this.engine.triggerSfx(assetId, { loop: false });
+    const pad = this._findPad(assetId);
+    if (res.ok && pad) {
+      pad.classList.add("is-triggered");
+      setTimeout(() => pad.classList.remove("is-triggered"), 220);
+    }
+  }
+
   /** Determina o stinger ativo na sessão ou fallback para primeiro stinger da biblioteca. @private */
   _resolveActiveStinger() {
     const { library, session } = this.store.state;
@@ -185,6 +225,9 @@ export class SfxUI {
     }
 
     const nowMs = performance.now();
+    const favShortcutMap = new Map(
+      this.getFavoriteAssets().map((favItem, idx) => [favItem.id, String(idx + 1)])
+    );
     filtered.forEach((item) => {
       const isLoopArmed = this.loopEnabledIds.has(item.id);
       const pad = document.createElement("div");
@@ -229,7 +272,19 @@ export class SfxUI {
         : "Ativar loop contínuo para este SFX";
       loopBtn.textContent = "∞";
 
-      topRow.append(metaSpan, loopBtn);
+      const rightActions = document.createElement("span");
+      rightActions.className = "sfx-pad-actions";
+      const shortcutDigit = favShortcutMap.get(item.id);
+      if (shortcutDigit) {
+        const kbdEl = document.createElement("kbd");
+        kbdEl.className = "kbd-hint sfx-kbd-badge";
+        kbdEl.title = `Atalho: tecla ${shortcutDigit}`;
+        kbdEl.textContent = shortcutDigit;
+        rightActions.appendChild(kbdEl);
+      }
+      rightActions.appendChild(loopBtn);
+
+      topRow.append(metaSpan, rightActions);
 
       const nameEl = document.createElement("div");
       nameEl.className = "sfx-pad-name";
@@ -278,25 +333,7 @@ export class SfxUI {
           : "Ativar loop contínuo para este SFX";
       });
 
-      const triggerPad = () => {
-        if (this.store.state.audioLocked) {
-          showToast("Áudio bloqueado — clique em INICIAR SESSÃO para destravar.", "warn");
-          return;
-        }
-        if (this.loopEnabledIds.has(item.id)) {
-          if (this.engine.isSfxLooping(item.id)) {
-            this.engine.stopSfxLoop(item.id);
-            return;
-          }
-          this.engine.triggerSfx(item.id, { loop: true });
-          return;
-        }
-        const res = this.engine.triggerSfx(item.id, { loop: false });
-        if (res.ok) {
-          pad.classList.add("is-triggered");
-          setTimeout(() => pad.classList.remove("is-triggered"), 220);
-        }
-      };
+      const triggerPad = () => this.triggerById(item.id);
 
       pad.addEventListener("click", triggerPad);
       pad.addEventListener("keydown", (e) => {
