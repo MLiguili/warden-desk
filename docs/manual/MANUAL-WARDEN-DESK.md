@@ -1,7 +1,7 @@
 # Manual de Uso — Warden Desk
 
 **Cockpit de Áudio & Apoio de Mesa para *Mothership RPG***  
-*Versão do produto: `v0.6` · Uso local no navegador (Chrome / Edge)*
+*Versão do produto: `v0.7` · Uso local no navegador (Chrome / Edge)*
 
 ---
 
@@ -176,7 +176,7 @@ A coluna da direita concentra a consulta rápida da sessão. Use o seletor **`[ 
 - **Aba `TRIPULAÇÃO`:** cards compactos com ajuste de **Health**, **Wounds** e **Stress** (mínimo `2`, conforme *Mothership 1e*) em 1 clique nos botões **`−` / `+`** (sem abrir modais). Você pode adicionar tags de condição digitando e apertando **`Enter`** e registrar o último resultado da Tabela de Pânico direto no card.
 - **Aba `BESTIÁRIO`:** cadastro e busca rápida das criaturas da sua aventura (nasce vazio por padrão; você cadastra suas próprias ameaças com Combat, Instinct, HP/Wounds, Dano e notas táticas).
 
-![Painel do Warden expandido em tela cheia com Sound Manager recolhido no trilho esquerdo e múltiplas notas categorizadas](./screenshots/09-warden-expandido-notas.png)
+![Painel do Warden expandido em 2 colunas Master-Detail com Sound Manager recolhido no trilho esquerdo e múltiplas notas categorizadas](./screenshots/09-warden-expandido-notas.png)
 
 ![Painel do Warden na aba Tripulação e Popover do Mixer de Canais aberto](./screenshots/07-warden-tripulacao-e-mixer.png)
 
@@ -190,6 +190,16 @@ Na Barra Superior (sempre acessível):
 - **`PANIC MUTE` (vermelho, canto superior direito):** silencia **tudo** em menos de `100 ms` (ideal se precisar falar algo importante fora do jogo ou interromper um som alto). Clicar novamente devolve o áudio suavemente em `1 s`.
 - **Recuperação pós-F5:** se você recarregar a página ou fechar o navegador por acidente, o Warden Desk restaura automaticamente sua cena, volumes, notas e tripulação em segundos e exibe **`RETOMAR SESSÃO`** — basta 1 clique para o áudio voltar de onde parou.
 
+### Atalhos de Teclado Rápidos
+Quando o cursor **não** estiver digitando em um campo de texto (busca, notas, modais ou editor de presets):
+
+| Tecla | Ação |
+|---|---|
+| **`Space`** | Alterna **`PANIC MUTE`** |
+| **`C`** | Alterna **`MODO COMBATE`** |
+| **`S`** | Dispara o **`STINGER`** ativo |
+| **`1` – `9`** | Dispara os **9 primeiros SFX favoritos** (na ordem em que aparecem, respeitando o modo `∞` Loop se ativo) |
+
 ---
 
 ## 9. Biblioteca, Créditos e Configurações
@@ -197,7 +207,7 @@ Na Barra Superior (sempre acessível):
 ### Biblioteca & Créditos (`BIBLIOTECA`)
 Mostra o diagnóstico completo dos arquivos carregados da sua pasta `WARDEN_AUDIO_DIR`, quantos estão `OK`, se há algum arquivo ausente/corrompido e a lista de **Créditos e Licenças** (CC0 / CC-BY / NASA / etc.).
 
-![Modal Biblioteca de Áudio e Créditos exibindo 125 ativos validados sem erros](./screenshots/08-biblioteca-e-creditos.png)
+![Modal Biblioteca de Áudio e Créditos exibindo 184 ativos validados sem erros, avisos ou órfãos](./screenshots/08-biblioteca-e-creditos.png)
 
 - Use **`REVALIDAR`** sempre que adicionar arquivos novos sem reiniciar o servidor.
 - Use **`COPIAR CRÉDITOS (MD)`** se quiser colar as atribuições CC-BY em descrições de vídeo/stream.
