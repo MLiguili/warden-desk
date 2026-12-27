@@ -10,6 +10,7 @@ import { ModalsUI } from "./ui/modals.js";
 import { PresetsUI } from "./ui/presets.js";
 import { PresetEditorUI } from "./ui/preset-editor.js";
 import { SfxUI } from "./ui/sfx.js";
+import { ShortcutsUI } from "./ui/shortcuts.js";
 import { showToast } from "./ui/toast.js";
 import { TopbarUI } from "./ui/topbar.js";
 import { WardenUI } from "./ui/warden.js";
@@ -190,7 +191,7 @@ async function bootstrap() {
     await engine.applyFullState(store.state.session);
   };
 
-  new TopbarUI({
+  const topbarUI = new TopbarUI({
     store,
     engine,
     onUnlockSession: handleUnlockSession,
@@ -214,6 +215,12 @@ async function bootstrap() {
   });
 
   const sfxUI = new SfxUI({ store, engine, api });
+  new ShortcutsUI({
+    store,
+    sfxUI,
+    onTogglePanic: () => topbarUI._togglePanic(),
+    onToggleCombat: () => document.getElementById("btnCombat")?.click(),
+  });
 
   let presetsUI = null;
   const presetEditorUI = new PresetEditorUI({

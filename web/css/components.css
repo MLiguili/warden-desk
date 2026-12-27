@@ -1065,6 +1065,40 @@ body.warden-collapsed .sfx-grid {
   color: var(--text-dim);
 }
 
+.kbd-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  opacity: 0.72;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+
+.kbd-badge--inv {
+  opacity: 0.65;
+}
+
+.sfx-pad-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sfx-kbd-badge {
+  border-style: solid;
+  border-color: var(--border-bright);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 0 4px;
+}
+
 .sfx-loop-toggle {
   min-width: var(--hit-min);
   min-height: var(--hit-min);
