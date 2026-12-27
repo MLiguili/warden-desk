@@ -68,8 +68,11 @@
       <button class="btn btn--sm" id="btnPresetActions" data-action="preset-actions" title="Ações do preset ativo">⋮</button>
       <button class="btn btn--sm" id="btnPreparePreset" data-action="prepare-preset" title="Preparar novo preset sem interromper o áudio atual">+ PREPARAR</button>
       <button class="btn btn--sm" id="btnNewPreset" data-action="create-preset" title="Salvar o áudio atual como novo preset">+ PRESET</button>
-      <button class="btn btn--sm" id="btnToggleSound" data-action="toggle-sound" title="Recolher ou expandir o Sound Manager">◂ SOM</button>
-      <button class="btn btn--sm" id="btnToggleWarden" data-action="toggle-warden" title="Recolher ou expandir o Painel do Warden">WARDEN ▸</button>
+      <div class="segmented" id="viewModeControl" data-slot="view-mode-control" role="group" aria-label="Foco de visualização dos painéis">
+        <button type="button" class="seg-btn" id="btnViewSound" data-action="set-view-mode" data-view-mode="sound" title="Focar no Sound Manager">SOM</button>
+        <button type="button" class="seg-btn is-active" id="btnViewBoth" data-action="set-view-mode" data-view-mode="both" title="Exibir Sound Manager e Painel do Warden">AMBOS</button>
+        <button type="button" class="seg-btn" id="btnViewWarden" data-action="set-view-mode" data-view-mode="warden" title="Focar no Apoio do Warden">WARDEN</button>
+      </div>
     </div>
   </nav>
 

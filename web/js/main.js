@@ -244,49 +244,36 @@ async function bootstrap() {
   new ModalsUI({ store, engine, api });
   const wardenUI = new WardenUI({ store, api });
 
-  // Painéis laterais recolhíveis (mutuamente exclusivos — Issue #20)
-  const applyPanelState = ({ soundCollapsed, wardenCollapsed }) => {
-    const safeWardenCollapsed = soundCollapsed ? false : wardenCollapsed;
-    const safeSoundCollapsed = safeWardenCollapsed ? false : soundCollapsed;
+  // Seletor direto de foco dos painéis: "sound" | "both" | "warden" (Issue #21)
+  const applyViewMode = (mode) => {
+    const safeMode = mode === "sound" || mode === "warden" ? mode : "both";
+    const soundCollapsed = safeMode === "warden";
+    const wardenCollapsed = safeMode === "sound";
 
-    document.body.classList.toggle("is-sound-collapsed", safeSoundCollapsed);
-    document.body.classList.toggle("warden-collapsed", safeWardenCollapsed);
+    document.body.classList.toggle("is-sound-collapsed", soundCollapsed);
+    document.body.classList.toggle("warden-collapsed", wardenCollapsed);
+    document.body.classList.toggle("is-warden-collapsed", wardenCollapsed);
+    document.body.dataset.viewMode = safeMode;
+
     store.update({
-      soundManagerOpen: !safeSoundCollapsed,
-      wardenPanelOpen: !safeWardenCollapsed,
+      viewMode: safeMode,
+      soundManagerOpen: !soundCollapsed,
+      wardenPanelOpen: !wardenCollapsed,
     });
 
-    const btnSound = document.getElementById("btnToggleSound");
-    if (btnSound) btnSound.textContent = safeSoundCollapsed ? "SOM ▸" : "◂ SOM";
-
-    const btnWarden = document.getElementById("btnToggleWarden");
-    if (btnWarden) btnWarden.textContent = safeWardenCollapsed ? "◂ WARDEN" : "WARDEN ▸";
-  };
-
-  const toggleSound = () => {
-    const nextSoundCollapsed = !document.body.classList.contains("is-sound-collapsed");
-    applyPanelState({
-      soundCollapsed: nextSoundCollapsed,
-      wardenCollapsed: nextSoundCollapsed
-        ? false
-        : document.body.classList.contains("warden-collapsed"),
+    document.querySelectorAll("#viewModeControl .seg-btn").forEach((btn) => {
+      const isActive = btn.dataset.viewMode === safeMode;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
     });
   };
 
-  const toggleWarden = () => {
-    const nextWardenCollapsed = !document.body.classList.contains("warden-collapsed");
-    applyPanelState({
-      soundCollapsed: nextWardenCollapsed
-        ? false
-        : document.body.classList.contains("is-sound-collapsed"),
-      wardenCollapsed: nextWardenCollapsed,
-    });
-  };
-
-  document.getElementById("btnToggleSound")?.addEventListener("click", toggleSound);
-  document.getElementById("btnExpandSound")?.addEventListener("click", toggleSound);
-  document.getElementById("btnToggleWarden")?.addEventListener("click", toggleWarden);
-  document.getElementById("btnExpandWarden")?.addEventListener("click", toggleWarden);
+  document.querySelectorAll("#viewModeControl .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyViewMode(btn.dataset.viewMode));
+  });
+  document.getElementById("btnExpandSound")?.addEventListener("click", () => applyViewMode("both"));
+  document.getElementById("btnExpandWarden")?.addEventListener("click", () => applyViewMode("both"));
+  applyViewMode("both");
 
   // Fechar modais genéricos
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
