@@ -65,9 +65,9 @@
     <div class="presets-tabs" id="presetsTabs" data-slot="presets-tabs"></div>
     <div class="presets-right">
       <button class="btn btn--sm is-hidden" id="btnUpdatePreset" data-action="update-preset">ATUALIZAR PRESET</button>
-      <button class="btn btn--sm" id="btnPresetActions" data-action="preset-actions" title="Ações do preset ativo">⋮</button>
       <button class="btn btn--sm" id="btnPreparePreset" data-action="prepare-preset" title="Preparar novo preset sem interromper o áudio atual">+ PREPARAR</button>
       <button class="btn btn--sm" id="btnNewPreset" data-action="create-preset" title="Salvar o áudio atual como novo preset">+ PRESET</button>
+      <span class="presets-divider" aria-hidden="true"></span>
       <div class="segmented" id="viewModeControl" data-slot="view-mode-control" role="group" aria-label="Foco de visualização dos painéis">
         <button type="button" class="seg-btn" id="btnViewSound" data-action="set-view-mode" data-view-mode="sound" title="Focar no Sound Manager">SOM</button>
         <button type="button" class="seg-btn is-active" id="btnViewBoth" data-action="set-view-mode" data-view-mode="both" title="Exibir Sound Manager e Painel do Warden">AMBOS</button>
@@ -134,8 +134,9 @@
                 <select class="amb-base-select" id="ambBaseSelect" data-action="select-base-asset" aria-label="Som Base do Ambiente"></select>
               </label>
               <span class="amb-silenced-badge is-hidden" id="ambSilencedBadge" data-slot="ambience-silenced-badge">SILENCIADO PELO MOOD</span>
-              <span class="module-meta tabular" id="ambXfadeMeta" data-slot="ambience-status">LOOP</span>
+              <span class="module-meta tabular is-hidden" id="ambXfadeMeta" data-slot="ambience-status">XFADE</span>
             </div>
+            <div class="amb-xfade-bar" id="ambXfadeBar" data-slot="ambience-crossfade-bar" aria-hidden="true"></div>
           </div>
 
           <div class="amb-controls-row">
@@ -205,30 +206,34 @@
 
         <!-- ABA 1: CENA & HISTÓRIA -->
         <div class="w-pane is-active" id="wpane-scene" data-slot="warden-pane-scene">
-          <div class="field-group">
-            <label class="field-label" for="sceneObjective">OBJETIVO DA CENA</label>
-            <input class="field-input" id="sceneObjective" data-action="scene-objective" type="text" placeholder="Objetivo atual da cena..." />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="sceneThreat">AMEAÇA / CLOCK</label>
-            <input class="field-input" id="sceneThreat" data-action="scene-threat" type="text" placeholder="Ameaça ou relógio de tensão..." />
+          <div class="scene-top-fields">
+            <div class="field-group">
+              <label class="field-label" for="sceneObjective">OBJETIVO DA CENA</label>
+              <input class="field-input" id="sceneObjective" data-action="scene-objective" type="text" placeholder="Objetivo atual da cena..." />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="sceneThreat">AMEAÇA / CLOCK</label>
+              <input class="field-input" id="sceneThreat" data-action="scene-threat" type="text" placeholder="Ameaça ou relógio de tensão..." />
+            </div>
           </div>
           <div class="notes-workspace">
-            <div class="notes-toolbar">
-              <input class="search-input search-input--full" type="text" id="notesSearch" data-action="notes-search" placeholder="Buscar nota..." aria-label="Buscar nota" />
-              <button type="button" class="btn btn--primary btn--sm" id="btnNewNote" data-action="new-note">+ NOVA</button>
-            </div>
+            <div class="notes-list-pane">
+              <div class="notes-toolbar">
+                <input class="search-input search-input--full" type="text" id="notesSearch" data-action="notes-search" placeholder="Buscar nota..." aria-label="Buscar nota" />
+                <button type="button" class="btn btn--primary btn--sm" id="btnNewNote" data-action="new-note">+ NOVA</button>
+              </div>
 
-            <div class="chips-row notes-cat-chips" id="notesCatChips" data-slot="notes-cat-chips" role="group" aria-label="Filtrar notas por categoria">
-              <button type="button" class="chip is-active" data-ncat="all">TODAS</button>
-              <button type="button" class="chip" data-ncat="session">SESSÃO</button>
-              <button type="button" class="chip" data-ncat="location">LOCAL</button>
-              <button type="button" class="chip" data-ncat="npc">NPC</button>
-              <button type="button" class="chip" data-ncat="clue">PISTA</button>
-              <button type="button" class="chip" data-ncat="general">GERAL</button>
-            </div>
+              <div class="chips-row notes-cat-chips" id="notesCatChips" data-slot="notes-cat-chips" role="group" aria-label="Filtrar notas por categoria">
+                <button type="button" class="chip is-active" data-ncat="all">TODAS</button>
+                <button type="button" class="chip" data-ncat="session">SESSÃO</button>
+                <button type="button" class="chip" data-ncat="location">LOCAL</button>
+                <button type="button" class="chip" data-ncat="npc">NPC</button>
+                <button type="button" class="chip" data-ncat="clue">PISTA</button>
+                <button type="button" class="chip" data-ncat="general">GERAL</button>
+              </div>
 
-            <div class="notes-list" id="notesList" data-slot="notes-list" aria-label="Notas da campanha"></div>
+              <div class="notes-list" id="notesList" data-slot="notes-list" aria-label="Notas da campanha"></div>
+            </div>
 
             <div class="note-editor">
               <div class="note-meta-row">
@@ -390,18 +395,16 @@
 
         <section class="editor-section">
           <h3 class="editor-section-title">AMBIENTE, VARIANTES &amp; ELEMENTOS</h3>
-          <div class="editor-grid-2">
-            <div class="field-group">
-              <label class="field-label" for="peEnvironment">AMBIENTE</label>
-              <select class="field-input" id="peEnvironment"></select>
-            </div>
-            <div class="field-group">
-              <span class="field-label">VARIANTE</span>
-              <div class="segmented" id="peVariantGroup" role="group" aria-label="Variante do ambiente">
-                <button type="button" class="seg-btn is-active" data-pe-variant="normal">NORMAL</button>
-                <button type="button" class="seg-btn" data-pe-variant="emergency">EMERGÊNCIA</button>
-                <button type="button" class="seg-btn" data-pe-variant="no_power">SEM ENERGIA</button>
-              </div>
+          <div class="field-group">
+            <label class="field-label" for="peEnvironment">AMBIENTE</label>
+            <select class="field-input" id="peEnvironment"></select>
+          </div>
+          <div class="field-group">
+            <span class="field-label">VARIANTE</span>
+            <div class="segmented segmented--full" id="peVariantGroup" role="group" aria-label="Variante do ambiente">
+              <button type="button" class="seg-btn is-active" data-pe-variant="normal">NORMAL</button>
+              <button type="button" class="seg-btn" data-pe-variant="emergency">EMERGÊNCIA</button>
+              <button type="button" class="seg-btn" data-pe-variant="no_power">SEM ENERGIA</button>
             </div>
           </div>
           <div class="editor-slider-row">
@@ -501,19 +504,22 @@
 
   <!-- MODAL T6: BIBLIOTECA & CRÉDITOS -->
   <div class="modal-backdrop" id="libraryModal" data-overlay="library_modal" role="dialog" aria-modal="true" aria-label="Biblioteca e Créditos">
-    <div class="modal-box">
+    <div class="modal-box modal-box--library">
       <div class="module-header">
         <h2 class="module-title">BIBLIOTECA DE ÁUDIO &amp; CRÉDITOS CC</h2>
         <button class="btn btn--sm" data-close-modal="libraryModal">FECHAR ×</button>
       </div>
       <div class="validation-summary" id="libraryValidationSummary" data-slot="library-validation-summary"></div>
-      <table class="data-table" data-slot="library-table">
-        <thead>
-          <tr><th>ASSET</th><th>TIPO</th><th>STATUS</th><th>AUTOR / LICENÇA TASL</th></tr>
-        </thead>
-        <tbody id="libraryTableBody"></tbody>
-      </table>
-      <div class="modal-actions">
+      <div class="modal-scroll-body">
+        <div id="libraryIssuesContainer" class="library-issues"></div>
+        <table class="data-table" data-slot="library-table">
+          <thead>
+            <tr><th>ASSET</th><th>TIPO</th><th>STATUS</th><th>AUTOR / LICENÇA TASL</th></tr>
+          </thead>
+          <tbody id="libraryTableBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions modal-actions--fixed">
         <button class="btn btn--sm" id="btnRevalidateLibrary" data-action="revalidate-library">REVALIDAR</button>
         <button class="btn btn--sm" id="btnCopyCredits" data-action="copy-credits">COPIAR CRÉDITOS (MD)</button>
         <button class="btn btn--primary btn--sm" data-close-modal="libraryModal">CONCLUIR</button>
@@ -563,6 +569,24 @@
         <button class="btn btn--primary btn--sm" id="btnConfirmPresetSave" data-action="confirm-preset-save">CONFIRMAR</button>
       </div>
     </div>
+  </div>
+
+  <!-- MODAL GENÉRICO DE CONFIRMAÇÃO / ENTRADA (BUG-11) -->
+  <div class="modal-backdrop" id="appDialogModal" data-overlay="app_dialog_modal" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+    <form class="modal-box modal-box--sm" id="appDialogForm">
+      <div class="module-header">
+        <h2 class="module-title" id="appDialogTitle">CONFIRMAR</h2>
+      </div>
+      <p class="modal-text" id="appDialogMessage"></p>
+      <div class="field-group is-hidden" id="appDialogInputGroup">
+        <label class="field-label" for="appDialogInput" id="appDialogInputLabel">VALOR</label>
+        <input class="field-input" id="appDialogInput" type="text" maxlength="120" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--sm" id="btnAppDialogCancel">CANCELAR</button>
+        <button type="submit" class="btn btn--primary btn--sm" id="btnAppDialogConfirm">CONFIRMAR</button>
+      </div>
+    </form>
   </div>
 
   <!-- PILHA DE TOASTS NÃO BLOQUEANTES -->

@@ -49,6 +49,8 @@ export class AmbienceMixerController {
 
     /** @type {Map<number, { source: AudioBufferSourceNode, gain: GainNode, assetId: string, volume: number }>} */
     this.activeLayers = new Map();
+    this._xfadeFrame = null;
+    this._xfadeToken = 0;
   }
 
   /**
@@ -139,6 +141,42 @@ export class AmbienceMixerController {
   }
 
   /**
+   * Emite progresso contínuo de crossfade do Ambiente para feedback visual (BUG-10).
+   * @private
+   */
+  _emitCrossfadeProgress(fadeSec) {
+    this._xfadeToken += 1;
+    const token = this._xfadeToken;
+    const durationMs = Math.max(80, (Number(fadeSec) || 2.0) * 1000);
+    if (this._xfadeFrame && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this._xfadeFrame);
+      this._xfadeFrame = null;
+    }
+
+    const startAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const tick = () => {
+      if (token !== this._xfadeToken) return;
+      const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const progress = Math.min(1, (nowMs - startAt) / durationMs);
+      this.emit("engine:crossfadeProgress", {
+        channel: "ambience",
+        progress,
+        active: progress < 1,
+      });
+      if (progress < 1) {
+        if (typeof requestAnimationFrame === "function") {
+          this._xfadeFrame = requestAnimationFrame(tick);
+        } else {
+          setTimeout(tick, 50);
+        }
+      } else {
+        this._xfadeFrame = null;
+      }
+    };
+    tick();
+  }
+
+  /**
    * Troca ambiente ou variante com crossfade equal-power.
    * @param {string | null} envId - ID do ambiente (`null` encerra o ambiente base).
    * @param {"normal"|"emergency"|"no_power"} variantKey - Variante selecionada.
@@ -166,11 +204,7 @@ export class AmbienceMixerController {
       this._stopLoopNode(prevDeck, fadeSec);
     }
     this.activeBaseDeck = nextDeck;
-    this.emit("engine:crossfadeProgress", {
-      channel: "ambience",
-      progress: 1,
-      active: false,
-    });
+    this._emitCrossfadeProgress(fadeSec);
   }
 
   /**
@@ -193,11 +227,7 @@ export class AmbienceMixerController {
       this._stopLoopNode(prevDeck, fadeSec);
     }
     this.activeBaseDeck = nextDeck;
-    this.emit("engine:crossfadeProgress", {
-      channel: "ambience",
-      progress: 1,
-      active: false,
-    });
+    this._emitCrossfadeProgress(fadeSec);
   }
 
   /**

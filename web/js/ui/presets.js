@@ -1,6 +1,7 @@
 /**
  * Módulo UI de Presets de Cena (Abas no topo, marcador ● modificado, aplicar em 1 clique — D5).
  */
+import { showConfirmDialog, showPromptDialog } from "./dialog.js";
 import { showToast } from "./toast.js";
 
 /**
@@ -60,7 +61,7 @@ export class PresetsUI {
       await this.overwritePreset(preset.id);
     });
 
-    this.btnPresetActions.addEventListener("click", () => {
+    this.btnPresetActions?.addEventListener("click", () => {
       const active = this._getActivePreset();
       if (!active) {
         showToast("Selecione ou prepare um preset primeiro.", "info");
@@ -255,7 +256,12 @@ export class PresetsUI {
   async renamePreset(presetId) {
     const preset = this.store.state.presets.find((p) => p.id === presetId);
     if (!preset) return;
-    const nextName = window.prompt("Novo nome do preset:", preset.name);
+    const nextName = await showPromptDialog({
+      title: "RENOMEAR PRESET",
+      label: "NOVO NOME DO PRESET",
+      defaultValue: preset.name,
+      confirmLabel: "SALVAR",
+    });
     if (!nextName || !nextName.trim()) return;
     try {
       const updated = await this.api.updatePreset(preset.id, { name: nextName.trim() });
@@ -301,7 +307,12 @@ export class PresetsUI {
   async deletePreset(presetId) {
     const preset = this.store.state.presets.find((p) => p.id === presetId);
     if (!preset) return;
-    if (!window.confirm(`Excluir o preset "${preset.name}"?`)) return;
+    const confirmed = await showConfirmDialog({
+      title: "EXCLUIR PRESET",
+      message: `Excluir o preset "${preset.name}"?`,
+      confirmLabel: "EXCLUIR",
+    });
+    if (!confirmed) return;
     try {
       await this.api.deletePreset(preset.id);
       const remaining = this.store.state.presets.filter((p) => p.id !== preset.id);

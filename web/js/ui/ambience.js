@@ -1,6 +1,7 @@
 /**
  * Módulo UI de Ambiente, Variantes, Intensidade, 5 Elementos e 4 Camadas Livres (Épico B).
  */
+import { showConfirmDialog } from "./dialog.js";
 import { attachWheelFineTune, updateSliderTrack } from "./slider-utils.js";
 import { showToast } from "./toast.js";
 
@@ -9,6 +10,12 @@ const CATEGORY_LABELS = {
   station: "ESTAÇÃO",
   surface: "SUPERFÍCIE",
   custom: "CUSTOM",
+};
+
+const VARIANT_LABELS = {
+  normal: "Normal",
+  emergency: "Emergência",
+  no_power: "Sem Energia",
 };
 
 /**
@@ -36,6 +43,7 @@ export class AmbienceUI {
     this.ambBaseSelect = document.getElementById("ambBaseSelect");
     this.ambSilencedBadge = document.getElementById("ambSilencedBadge");
     this.ambXfadeMeta = document.getElementById("ambXfadeMeta");
+    this.ambXfadeBar = document.getElementById("ambXfadeBar");
     this.elementsGrid = document.getElementById("elementsGrid");
     this.layersGrid = document.getElementById("layersGrid");
     this.intensitySlider = document.getElementById("intensitySlider");
@@ -140,6 +148,29 @@ export class AmbienceUI {
       this.renderCatalog();
     });
 
+    this.engine.addEventListener("engine:crossfadeProgress", (e) => {
+      const { channel, progress, active } = e.detail;
+      if (channel !== "ambience" || !this.ambXfadeMeta) return;
+      const pct = Math.round(progress * 100);
+      if (active) {
+        this.ambXfadeMeta.classList.remove("is-hidden");
+        this.ambXfadeMeta.textContent = `XFADE ${pct}%`;
+        if (this.ambXfadeBar) {
+          this.ambXfadeBar.classList.add("is-running");
+          this.ambXfadeBar.style.width = `${pct}%`;
+        }
+      } else {
+        this.ambXfadeMeta.classList.add("is-hidden");
+        if (this.ambXfadeBar) {
+          this.ambXfadeBar.style.width = "100%";
+          setTimeout(() => {
+            this.ambXfadeBar.classList.remove("is-running");
+            this.ambXfadeBar.style.width = "0%";
+          }, 220);
+        }
+      }
+    });
+
     this.store.addEventListener("state:changed", () => this.render());
   }
 
@@ -156,7 +187,9 @@ export class AmbienceUI {
 
     const isMoodSilenced = !session.combat_mode && (session.mood_zone_id || "silence") === "silence";
     this.ambSilencedBadge?.classList.toggle("is-hidden", !isMoodSilenced);
-    this.ambXfadeMeta?.classList.toggle("is-hidden", isMoodSilenced);
+    if (isMoodSilenced) {
+      this.ambXfadeMeta?.classList.add("is-hidden");
+    }
 
     const pct = Math.round((session.intensity ?? 0.75) * 200) / 2;
     if (document.activeElement !== this.intensitySlider) {
@@ -594,7 +627,9 @@ export class AmbienceUI {
       row.className = `amb-option ${env.id === session.environment_id ? "is-selected" : ""}`;
 
       const info = document.createElement("div");
-      const varKeys = Object.keys(env.variants || {}).join(" / ");
+      const varKeys = Object.keys(env.variants || {})
+        .map((key) => VARIANT_LABELS[key] || key)
+        .join(" / ");
       const titleRow = document.createElement("div");
       titleRow.className = "amb-option-title";
       titleRow.textContent = env.name;
@@ -630,7 +665,12 @@ export class AmbienceUI {
         delBtn.textContent = "×";
         delBtn.addEventListener("click", async (e) => {
           e.stopPropagation();
-          if (!window.confirm(`Excluir o ambiente personalizado "${env.name}"?`)) return;
+          const confirmed = await showConfirmDialog({
+            title: "EXCLUIR AMBIENTE",
+            message: `Excluir o ambiente personalizado "${env.name}"?`,
+            confirmLabel: "EXCLUIR",
+          });
+          if (!confirmed) return;
           try {
             await this.api.deleteEnvironment(env.id);
             const remaining = (this.store.state.library.environments || []).filter(

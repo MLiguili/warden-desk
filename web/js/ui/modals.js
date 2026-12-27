@@ -21,6 +21,7 @@ export class ModalsUI {
 
     this.libraryModal = document.getElementById("libraryModal");
     this.librarySummary = document.getElementById("libraryValidationSummary");
+    this.libraryIssuesContainer = document.getElementById("libraryIssuesContainer");
     this.libraryTableBody = document.getElementById("libraryTableBody");
 
     this.configModal = document.getElementById("configModal");
@@ -105,6 +106,39 @@ export class ModalsUI {
       <span class="stat-badge">ÓRFÃOS: ${orphans.length}</span>
     `;
 
+    if (this.libraryIssuesContainer) {
+      this.libraryIssuesContainer.innerHTML = "";
+      if (warnings.length > 0) {
+        const warnBox = document.createElement("div");
+        warnBox.className = "library-issue-box";
+        const heading = document.createElement("strong");
+        heading.textContent = `AVISOS (${warnings.length})`;
+        const list = document.createElement("ul");
+        warnings.forEach((w) => {
+          const li = document.createElement("li");
+          const prefix = w.asset_id ? `[${w.asset_id}] ` : "";
+          li.textContent = `${prefix}${w.message || w.code}`;
+          list.appendChild(li);
+        });
+        warnBox.append(heading, list);
+        this.libraryIssuesContainer.appendChild(warnBox);
+      }
+      if (orphans.length > 0) {
+        const orphanBox = document.createElement("div");
+        orphanBox.className = "library-issue-box";
+        const heading = document.createElement("strong");
+        heading.textContent = `ARQUIVOS ÓRFÃOS (${orphans.length})`;
+        const list = document.createElement("ul");
+        orphans.forEach((filePath) => {
+          const li = document.createElement("li");
+          li.textContent = filePath;
+          list.appendChild(li);
+        });
+        orphanBox.append(heading, list);
+        this.libraryIssuesContainer.appendChild(orphanBox);
+      }
+    }
+
     this.libraryTableBody.innerHTML = "";
     const assets = library.assets || [];
     if (assets.length === 0) {
@@ -118,11 +152,24 @@ export class ModalsUI {
     errors.forEach((err) => {
       if (err.asset_id) errorsByAsset.set(err.asset_id, err.code);
     });
+    const warningsByAsset = new Map();
+    warnings.forEach((warn) => {
+      if (warn.asset_id) warningsByAsset.set(warn.asset_id, warn.code);
+    });
 
     assets.forEach((asset) => {
       const errCode = errorsByAsset.get(asset.id);
-      const statusText = asset.available ? "OK" : errCode || "AUSENTE";
-      const statusCls = asset.available ? "status-ok" : "status-err";
+      const warnCode = warningsByAsset.get(asset.id);
+      const statusText = !asset.available
+        ? errCode || "AUSENTE"
+        : warnCode
+          ? `AVISO (${warnCode})`
+          : "OK";
+      const statusCls = !asset.available
+        ? "status-err"
+        : warnCode
+          ? "status-warn"
+          : "status-ok";
       const credit = asset.credit || {};
       const modText = credit.modified ? " · Modificado" : "";
       const creditLine = `${credit.author || "—"} (${credit.license || "—"})${modText}`;

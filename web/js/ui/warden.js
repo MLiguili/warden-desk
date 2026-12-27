@@ -4,6 +4,7 @@
  * - Aba Tripulação (DP9: Health, Wounds, Stress >= 2, Condições, Pânico sem modal)
  * - Aba Bestiário (nasce vazio por direitos autorais; CRUD + busca)
  */
+import { showConfirmDialog } from "./dialog.js";
 import { showToast } from "./toast.js";
 
 const NOTE_CATEGORY_LABELS = {
@@ -295,7 +296,12 @@ export class WardenUI {
   async _deleteActiveNote() {
     const current = this._getActiveNote();
     if (!current) return;
-    if (!window.confirm(`Excluir a nota "${current.title}"?`)) return;
+    const confirmed = await showConfirmDialog({
+      title: "EXCLUIR NOTA",
+      message: `Excluir a nota "${current.title}"?`,
+      confirmLabel: "EXCLUIR",
+    });
+    if (!confirmed) return;
     if (this._notesTimer) {
       clearTimeout(this._notesTimer);
       this._notesTimer = null;
@@ -658,7 +664,12 @@ export class WardenUI {
       });
 
       card.querySelector("[data-del-crew]").addEventListener("click", async () => {
-        if (!window.confirm(`Remover "${pc.name}" da tripulação?`)) return;
+        const confirmed = await showConfirmDialog({
+          title: "REMOVER TRIPULANTE",
+          message: `Remover "${pc.name}" da tripulação?`,
+          confirmLabel: "REMOVER",
+        });
+        if (!confirmed) return;
         try {
           await this.api.deleteCrewMember(pc.id);
           this.store.update({
@@ -784,7 +795,12 @@ export class WardenUI {
       });
 
       card.querySelector("[data-del-creature]").addEventListener("click", async () => {
-        if (!window.confirm(`Remover "${b.name}" do Bestiário?`)) return;
+        const confirmed = await showConfirmDialog({
+          title: "REMOVER CRIATURA",
+          message: `Remover "${b.name}" do Bestiário?`,
+          confirmLabel: "REMOVER",
+        });
+        if (!confirmed) return;
         try {
           await this.api.deleteCreature(b.id);
           this.store.update({
