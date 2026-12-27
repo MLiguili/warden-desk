@@ -172,7 +172,7 @@ export class TopbarUI {
       this.panicLabel.textContent = "MUTADO · RETOMAR";
       this.banner.classList.add("is-visible", "system-banner--panic");
       this.bannerText.textContent =
-        "SILÊNCIO DE EMERGÊNCIA — PANIC MUTE ATIVO (TODO ÁUDIO EM 0 dB)";
+        "SILÊNCIO DE EMERGÊNCIA — PANIC MUTE ATIVO (TODO ÁUDIO EM GANHO 0)";
       this.bannerAction.textContent = "RETOMAR ÁUDIO";
     } else {
       this.panicLabel.textContent = "PANIC MUTE";

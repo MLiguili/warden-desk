@@ -450,12 +450,30 @@ body[data-combat="true"] .btn--combat {
 
 /* MÓDULO B: AMBIENTE */
 .amb-header-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: var(--hit-min);
   min-width: 0;
+}
+
+.amb-xfade-bar {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 3px;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: var(--accent-mood);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast);
+}
+
+.amb-xfade-bar.is-running {
+  opacity: 1;
 }
 
 .amb-header-right {
@@ -488,11 +506,20 @@ body[data-combat="true"] .btn--combat {
   flex-shrink: 0;
 }
 
+.presets-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
 .amb-base-select {
   min-height: var(--hit-min);
   height: var(--hit-min);
-  min-width: 72px;
-  max-width: 132px;
+  min-width: 112px;
+  max-width: 172px;
+  width: 100%;
   border: none;
   background: transparent;
   color: var(--text-main);
@@ -506,7 +533,8 @@ body[data-combat="true"] .btn--combat {
 
 @media (min-width: 1680px) {
   .amb-base-select {
-    max-width: 210px;
+    min-width: 196px;
+    max-width: 260px;
   }
 }
 
@@ -613,6 +641,16 @@ body[data-combat="true"] .btn--combat {
   background: var(--bg-void);
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.segmented--full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.segmented--full .seg-btn {
+  white-space: nowrap;
 }
 
 .seg-btn {
@@ -941,11 +979,11 @@ body.warden-collapsed .sfx-grid {
 }
 
 .sfx-pad.is-looping {
-  border-color: var(--accent-cyan);
+  border-color: var(--accent-mood);
 }
 
 .sfx-pad.is-looping .sfx-pad-progress {
-  background: var(--accent-cyan-dim);
+  background: var(--accent-mood-dim);
 }
 
 .sfx-pad.is-playing {
@@ -953,7 +991,7 @@ body.warden-collapsed .sfx-grid {
 }
 
 .sfx-pad.is-looping.is-playing {
-  border-color: var(--accent-cyan);
+  border-color: var(--accent-mood);
 }
 
 .sfx-pad:hover {
@@ -1036,9 +1074,9 @@ body.warden-collapsed .sfx-grid {
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1055,9 +1093,9 @@ body.warden-collapsed .sfx-grid {
 }
 
 .sfx-loop-toggle.is-active {
-  color: var(--accent-cyan);
-  border-color: var(--accent-cyan);
-  background: var(--accent-cyan-dim);
+  color: var(--accent-mood);
+  border-color: var(--accent-mood);
+  background: var(--accent-mood-dim);
 }
 
 .sfx-pad-name {
@@ -1563,6 +1601,50 @@ body.warden-collapsed .sfx-grid {
   max-width: 480px;
 }
 
+.modal-box--library {
+  overflow: hidden;
+}
+
+.modal-scroll-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-right: 4px;
+}
+
+.library-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.library-issue-box {
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: var(--bw-thin) solid var(--accent-amber);
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber-text);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.library-issue-box ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.modal-actions--fixed {
+  flex-shrink: 0;
+  padding-top: var(--sp-2);
+  border-top: var(--bw-thin) solid var(--border);
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -1616,11 +1698,11 @@ body.warden-collapsed .sfx-grid {
 
 .toast-stack {
   position: fixed;
-  top: 92px;
+  bottom: 14px;
   right: 16px;
   z-index: var(--z-toast);
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   gap: 6px;
   max-width: 420px;
   pointer-events: none;
@@ -1647,13 +1729,53 @@ body.warden-collapsed .sfx-grid {
   color: var(--accent-green-text);
 }
 
-/* MÚLTIPLAS NOTAS DO WARDEN (ISSUE #19) */
+/* MÚLTIPLAS NOTAS DO WARDEN (ISSUE #19 + POLIMENTO v0.6 #7) */
+.scene-top-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .notes-workspace {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.notes-list-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+body.is-sound-collapsed .scene-top-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+body.is-sound-collapsed .notes-workspace {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 16px;
+}
+
+body.is-sound-collapsed .notes-list-pane {
+  height: 100%;
+  min-height: 0;
+}
+
+body.is-sound-collapsed .notes-list {
+  flex: 1;
+  max-height: none;
+}
+
+body.is-sound-collapsed .note-editor-textarea {
+  max-width: 78ch;
 }
 
 .notes-toolbar {
