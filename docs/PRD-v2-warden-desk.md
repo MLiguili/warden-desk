@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | **Versão** | 2.0 (substitui o *PRD & Handoff v1*) |
-| **Status** | ✅ Aprovado — em handoff para Designer e Arquiteto |
+| **Status** | ✅ MVP entregue (`v0.7`) — pronto para Sessão Piloto e validação `NF5` |
 | **Dono do produto** | Marcel (Warden e desenvolvedor) |
 | **Referências** | Interação: SoundTale 2.1.6 (`docs/Screenrecorder-2026-12-08-18-48-19-830.mp4`) · Identidade visual: `docs/warden-sound-cockpit.html` |
 | **Stack alvo** | FastAPI (Python) + HTML/CSS/JS, rodando em `localhost` |
@@ -77,7 +77,7 @@ erDiagram
 | DP7 | Tema dinâmico: o acento da UI segue o mood/combate | ✅ Aprovada |
 | DP8 | Sound Manager é a área principal; o painel do Warden é lateral e recolhível | ✅ Aprovada |
 | DP9 | Ficha enxuta: Health/Max, Wounds, Stress, condições livres + resultado de Pânico | ✅ Aprovada |
-| DP10 | Atalhos de teclado ficam para a **Fase 2** | ✅ Aprovada |
+| DP10 | Atalhos de teclado (previstos para Fase 2, **antecipados e entregues na `v0.7` — Issue `#6`**) | ✅ Entregue |
 | DP11 | Identidade visual vem do mockup HTML; o modelo de interação vem do SoundTale | ✅ Aprovada |
 
 ---
@@ -119,7 +119,7 @@ borda (sentido horário a partir do topo): *Rotina* · *Mistério* · *Caçada/T
 
 - **D1. Iniciar sessão** — Um botão "Iniciar Sessão" destrava o áudio, exigência de *autoplay* do navegador. Sem ele, os controles avisam que o áudio está bloqueado.
 - **D2. Mixer** — Volumes de Música, Ambiente, SFX e Master.
-- **D3. Pausa global** — Pausa e retoma tudo, com fade de 0,5 s.
+- **D3. Pausa global** — *(Removido na `v0.5` / Issue `#16` pelo princípio KISS: consolidado em **`PANIC MUTE`** para evitar redundância na Topbar.)*
 - **D4. Panic Mute** — Silencia tudo em **≤ 100 ms**. Ao clicar de novo, retoma de onde parou, com fade-in de 1 s. Fica sempre visível e com destaque.
 - **D5. Presets de Cena** — Abas sempre visíveis (com `+` para criar e ações de renomear, reordenar, duplicar e excluir).
   - Cada preset salva: zona de mood, combate on/off, ambiente, variante, intensidade, elementos, camadas, volumes dos canais, **objetivo** e **ameaça/clock** da cena.
